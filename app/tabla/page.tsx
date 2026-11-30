@@ -665,6 +665,8 @@ export default function TablaPage() {
     UCL2: { label: '⭐ Champions J2',       color: 'var(--rs)', bg: 'color-mix(in srgb, var(--rs) 6%, transparent)', border: 'color-mix(in srgb, var(--rs) 30%, transparent)' },
     LMX12:{ label: '⚽ J12 Liga MX',        color: '#4f46e5', bg: 'rgba(79,70,229,0.06)',  border: 'rgba(79,70,229,0.3)'  },
     UCL3: { label: '⭐ Champions J3',       color: 'var(--rs)', bg: 'color-mix(in srgb, var(--rs) 6%, transparent)', border: 'color-mix(in srgb, var(--rs) 30%, transparent)' },
+    LIGUILLA: { label: jornada >= 16 ? '🏆 Semifinales Liguilla' : '🏆 Liguilla Cuartos', color: 'var(--br)', bg: 'color-mix(in srgb, var(--br) 6%, transparent)', border: 'color-mix(in srgb, var(--br) 30%, transparent)' },
+    EUROPA: { label: '🌍 Europa', color: '#22c55e', bg: 'rgba(34,197,94,0.06)', border: 'rgba(34,197,94,0.3)' },
     LMX14:   { label: 'Liga MX J14',       color: '#818cf8', bg: 'rgba(99,102,241,0.06)',  border: 'rgba(99,102,241,0.3)'  },
     LMX15:   { label: 'Liga MX J15',       color: '#a78bfa', bg: 'rgba(139,92,246,0.06)',  border: 'rgba(139,92,246,0.3)'  },
     EPL8:    { label: 'Premier League F8', color: '#60a5fa', bg: 'rgba(96,165,250,0.06)',  border: 'rgba(96,165,250,0.3)'  },

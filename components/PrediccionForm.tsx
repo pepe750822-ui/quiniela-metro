@@ -6,7 +6,7 @@ import { DraftPrediccion, Partido } from '@/types';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { Bandera } from '@/components/Bandera';
-import { getMontoJornada, TEMPORADA_ACTIVA, LOGOS_LIGAMX } from '@/lib/utils';
+import { getMontoJornada, TEMPORADA_ACTIVA, LOGOS_LIGAMX, getFasePase } from '@/lib/utils';
 
 interface Props {
   partido: Partido;
@@ -145,7 +145,7 @@ export default function PrediccionForm({
       return;
     }
     if (esLiguillaVuelta && !clasificadoPred) {
-      toast.error('Elige quién pasa a semifinales para guardar este pronóstico');
+      toast.error(`Elige quién pasa a ${getFasePase(partido.jornada)} para guardar este pronóstico`);
       return;
     }
     setLoading(true);
@@ -348,7 +348,7 @@ export default function PrediccionForm({
                 <p className="text-[11px]" style={{ color: 'var(--mut)' }}>
                   {esLiguillaVuelta
                     ? 'Marcador a 90 minutos. Abajo eliges quién pasa (+2 pts).'
-                    : 'Solo marcador a 90 minutos. El pase a semifinales se elige en la vuelta.'}
+                    : `Solo marcador a 90 minutos. El pase a ${getFasePase(partido.jornada)} se elige en la vuelta.`}
                 </p>
               )}
             </div>
@@ -379,14 +379,14 @@ export default function PrediccionForm({
               </p>
             )}
 
-            {/* Liguilla: ¿quién pasa a semifinales? (solo vuelta) */}
+            {/* Liguilla: ¿quién pasa a la siguiente ronda? (solo vuelta) */}
             {esLiguillaVuelta && (
               <div className="space-y-2">
                 <p
                   className="text-[10px] text-center uppercase tracking-widest font-bold"
                   style={{ color: 'var(--text-secondary)' }}
                 >
-                  ¿Quién pasa a semifinales?
+                  ¿Quién pasa a {getFasePase(partido.jornada)}?
                 </p>
                 <p className="text-[10px] text-center" style={{ color: 'var(--mut)' }}>
                   Obligatorio · +2 pts si aciertas al que avanza en el global

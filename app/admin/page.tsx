@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { Partido, Jugador, Pozo, Participacion } from '@/types';
-import { emailCorto, mostrarNombre, getNombreJornada, getNombreJornadaLigaMX, getMontoJornada, BANDERAS_EQUIPOS, TEMPORADA_ACTIVA, JORNADA_CHAMPIONS_LIGUILLA } from '@/lib/utils';
+import { emailCorto, mostrarNombre, getNombreJornada, getNombreJornadaLigaMX, getMontoJornada, BANDERAS_EQUIPOS, TEMPORADA_ACTIVA, JORNADA_CHAMPIONS_LIGUILLA, getFasePase } from '@/lib/utils';
 import { toast } from 'sonner';
 import { Bandera } from '@/components/Bandera';
 
@@ -656,7 +656,7 @@ export default function AdminPage() {
           <div className="rounded-xl px-3 py-2 space-y-2"
             style={{ background: 'color-mix(in srgb, var(--br) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--br) 25%, transparent)' }}>
             <p className="text-[10px] uppercase tracking-widest font-bold" style={{ color: 'var(--accent-gold)' }}>
-              ¿Quién pasa a semifinales?
+              ¿Quién pasa a {getFasePase(partido.jornada)}?
             </p>
             <select
               value={res?.clasificado ?? ''}

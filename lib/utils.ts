@@ -169,8 +169,14 @@ export const getNombreJornadaLigaMX = (j: number) => {
   if (j === 11) return 'J12 + Champions J3';
   if (j === 12) return 'Liga MX J14 + J15 + Europa';
   if (j === JORNADA_CHAMPIONS_LIGUILLA) return 'Champions + Liguilla';
+  if (j === 16) return 'Liguilla + Europa';
   return `J${j}`;
 };
+
+// Ronda a la que se avanza en la vuelta de Liguilla según la jornada.
+// J15 = cuartos (pasa a semifinales); J16 = semifinales (pasa a la final).
+export const getFasePase = (jornada: number): string =>
+  jornada >= 16 ? 'la final' : 'semifinales';
 
 export const labelJornada = (j: number) =>
   TEMPORADA_ACTIVA === 'ligamx2026' ? getNombreJornadaLigaMX(j) : getNombreJornada(j);
