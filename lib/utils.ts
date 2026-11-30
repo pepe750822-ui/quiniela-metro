@@ -48,12 +48,18 @@ export const LOGOS_LIGAMX: Record<string, string> = {
   'Real Madrid':         '/logos/realmadrid.svg',
   'Elche':               '/logos/elche.svg',
   'Barcelona':           '/logos/barcelona.svg',
+  'Real Sociedad':       '/logos/realsociedad.svg',
+  'Celta':               '/logos/celta.svg',
+  'Athletic':            '/logos/athletic.svg',
   // Premier League
   'Arsenal':             '/logos/arsenal.svg',
   'Chelsea':             '/logos/chelsea.svg',
   'Tottenham':           '/logos/tottenham.svg',
   'Tottenham Hotspur':   '/logos/tottenham.svg',
   'Spurs':               '/logos/tottenham.svg',
+  'Brentford':           '/logos/brentford.svg',
+  'Newcastle':           '/logos/newcastle.svg',
+  'Sunderland':          '/logos/sunderland.svg',
   // Champions League
   'Inter de Milán':      '/logos/inter.svg',
   'Liverpool':           '/logos/liverpool.svg',
