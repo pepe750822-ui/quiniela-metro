@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { Partido, Prediccion, DraftPrediccion, Pozo } from '@/types';
 import { getNombreJornada, getFechaKey, equiposE32, BANDERAS_EQUIPOS, getMontoJornada, TEMPORADA_ACTIVA, getNombreJornadaLigaMX, LOGOS_LIGAMX, JORNADA_CHAMPIONS_LIGUILLA, getFasePase } from '@/lib/utils';
 import { Bandera } from '@/components/Bandera';
+import { ModoCierre, partidoBloqueado, cargarModoCierre } from '@/lib/cierre';
 import PartidoCard from '@/components/PartidoCard';
 import PrediccionForm from '@/components/PrediccionForm';
 import ReglasFaseFinal from '@/components/ReglasFaseFinal';
@@ -33,8 +34,6 @@ const DEADLINE_LC_F2 = new Date('2026-08-08T02:00:00Z'); // Vie 7 ago 8:00 PM CD
 const DEADLINE_LC_F3  = new Date('2026-08-15T06:00:00Z'); // placeholder — J3 usa bloqueo por partido
 const DEADLINE_LMX_J4 = new Date('2026-08-15T23:00:00Z'); // Sáb 15 ago 18:00 CDMX — primer partido J4
 const DEADLINE_LMX_J5 = new Date('2026-08-22T01:00:00Z'); // Vie 21 ago 20:00 CDMX — primer partido J5
-// J16 (Liguilla + Europa): miércoles 2 dic 11:00 CDMX, antes del primer partido.
-const DEADLINE_LMX_J16 = new Date('2026-12-02T17:00:00Z');
 
 const labelJornada = (j: number) =>
   TEMPORADA_ACTIVA === 'ligamx2026' ? getNombreJornadaLigaMX(j) : getNombreJornada(j);
@@ -46,8 +45,7 @@ const getDeadline = (jornada: number) => {
     if (jornada === 3) return DEADLINE_LC_F3;
     if (jornada === 4) return DEADLINE_LMX_J4;
     if (jornada === 5) return DEADLINE_LMX_J5;
-    if (jornada === 16) return DEADLINE_LMX_J16;
-    return new Date('2099-01-01T00:00:00Z'); // j=6,7 use per-partido blocking
+    return new Date('2099-01-01T00:00:00Z'); // j>=6: bloqueo por partido
   }
   if (jornada === 1) return DEADLINE_J1;
   if (jornada === 2) return DEADLINE_J2;
@@ -342,6 +340,20 @@ export default function PrediccionesPage() {
   const [publicando, setPublicando]       = useState<boolean>(false);
 
   const [prediccionesBorrador, setPrediccionesBorrador] = useState<Record<string, DraftPrediccion>>({});
+
+  // Cierre por partido: modo de la jornada (auto/abierto/cerrado) que fija el admin.
+  const [modoCierre, setModoCierre] = useState<ModoCierre>('auto');
+  useEffect(() => {
+    let vivo = true;
+    cargarModoCierre(TEMPORADA_ACTIVA, jornada).then(m => { if (vivo) setModoCierre(m); });
+    return () => { vivo = false; };
+  }, [jornada]);
+  // Re-render cada 30 s para que los partidos se bloqueen solos al llegar su hora.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setTick(t => t + 1), 30_000);
+    return () => clearInterval(id);
+  }, []);
 
   const [campeonEquipos, setCampeonEquipos]     = useState<string[]>([]);
   const [miCampeonPick, setMiCampeonPick]       = useState<string | null>(null);
@@ -919,9 +931,8 @@ export default function PrediccionesPage() {
   const estaBloquado = (partido: Partido) => {
     if (partido.estado === 'finalizado') return true;
     if (TEMPORADA_ACTIVA === 'ligamx2026' && jornada >= 2) {
-      // J16 cierra toda la jornada a la hora límite (no partido por partido).
-      if (jornada === 16) return new Date() >= getDeadline(jornada);
-      return new Date() >= new Date(partido.fecha_hora);
+      // Cada partido se bloquea a su propia hora de inicio (o según el control del admin).
+      return partidoBloqueado(partido, modoCierre);
     }
     if (jornada === 6) {
       const fechaPartido = new Date(partido.fecha_hora);
@@ -1417,6 +1428,7 @@ export default function PrediccionesPage() {
                         prediccion={prediccionesBorrador[partido.id] ?? predicciones[partido.id] ?? null}
                         participacionPagada={predicciones[partido.id] ? participando : undefined}
                         onPredicir={estaBloquado(partido) ? undefined : setPartidoActivo}
+                        bloqueado={estaBloquado(partido)}
                       />
                     </motion.div>
                   ))}
@@ -1459,6 +1471,7 @@ export default function PrediccionesPage() {
                           prediccion={prediccionesBorrador[partido.id] ?? predicciones[partido.id] ?? null}
                           participacionPagada={predicciones[partido.id] ? participando : undefined}
                           onPredicir={estaBloquado(partido) ? undefined : setPartidoActivo}
+                          bloqueado={estaBloquado(partido)}
                         />
                       </motion.div>
                     ))}
@@ -1547,6 +1560,7 @@ export default function PrediccionesPage() {
                           prediccion={prediccionesBorrador[partido.id] ?? predicciones[partido.id] ?? null}
                           participacionPagada={predicciones[partido.id] ? participando : undefined}
                           onPredicir={estaBloquado(partido) ? undefined : setPartidoActivo}
+                          bloqueado={estaBloquado(partido)}
                         />
                       </motion.div>
                     ))}
@@ -1606,6 +1620,7 @@ export default function PrediccionesPage() {
                               prediccion={prediccionesBorrador[partido.id] ?? predicciones[partido.id] ?? null}
                               participacionPagada={predicciones[partido.id] ? participando : undefined}
                               onPredicir={estaBloquado(partido) ? undefined : setPartidoActivo}
+                              bloqueado={estaBloquado(partido)}
                             />
                           </motion.div>
                         </div>
@@ -1620,6 +1635,7 @@ export default function PrediccionesPage() {
                     prediccion={prediccionesBorrador[partido.id] ?? predicciones[partido.id] ?? null}
                     participacionPagada={predicciones[partido.id] ? participando : undefined}
                     onPredicir={estaBloquado(partido) ? undefined : setPartidoActivo}
+                    bloqueado={estaBloquado(partido)}
                   />
                 </motion.div>
               ))}

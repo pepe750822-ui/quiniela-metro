@@ -8,6 +8,7 @@ import { Partido, Jugador, Pozo, Participacion } from '@/types';
 import { emailCorto, mostrarNombre, getNombreJornada, getNombreJornadaLigaMX, getMontoJornada, BANDERAS_EQUIPOS, TEMPORADA_ACTIVA, JORNADA_CHAMPIONS_LIGUILLA, getFasePase } from '@/lib/utils';
 import { toast } from 'sonner';
 import { Bandera } from '@/components/Bandera';
+import CierrePronosticos from '@/components/admin/CierrePronosticos';
 
 interface ParticipacionConNombre extends Participacion {
   jugadorNombre: string;
@@ -1551,6 +1552,9 @@ export default function AdminPage() {
           </div>
         )}
       </section>}
+
+      {/* ── CIERRE DE PRONÓSTICOS ── */}
+      <CierrePronosticos />
 
       {/* ── REGISTRAR PAGO ── */}
       <section className="space-y-1">

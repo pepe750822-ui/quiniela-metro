@@ -217,15 +217,26 @@ export default function PrediccionForm({
       ? baseExistingQuery.is('quiniela_extra_id', null).maybeSingle()
       : baseExistingQuery.eq('quiniela_extra_id', quinielaExtraId).maybeSingle());
 
-    const { error } = existing
-      ? await supabase.from('quiniela_predicciones').update(predPayload).eq('id', existing.id)
-      : await supabase.from('quiniela_predicciones').insert({
-          user_id:           userId,
-          partido_id:        partido.id,
-          quiniela_extra_id: quinielaExtraId || null,
-          publicado:         false,
-          ...predPayload,
-        });
+    let error: { message: string } | null = null;
+    if (existing) {
+      // Si el partido ya cerró, la base de datos rechaza el cambio sin error: se detecta aquí.
+      const { data: actualizadas, error: errorUpdate } = await supabase
+        .from('quiniela_predicciones').update(predPayload).eq('id', existing.id).select('id');
+      error = errorUpdate;
+      if (!errorUpdate && (!actualizadas || actualizadas.length === 0)) {
+        setLoading(false);
+        toast.error('Este partido ya está cerrado: no se pudo cambiar el pronóstico.');
+        return;
+      }
+    } else {
+      ({ error } = await supabase.from('quiniela_predicciones').insert({
+        user_id:           userId,
+        partido_id:        partido.id,
+        quiniela_extra_id: quinielaExtraId || null,
+        publicado:         false,
+        ...predPayload,
+      }));
+    }
 
     if (error) {
       setLoading(false);

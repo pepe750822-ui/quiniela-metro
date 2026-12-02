@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { Partido } from '@/types';
 import { Bandera } from '@/components/Bandera';
 import { ChipPuntos } from '@/components/ui/Puntos';
+import { partidoBloqueado } from '@/lib/cierre';
 import { formatearHoraCDMX, BANDERAS_EQUIPOS, TEMPORADA_ACTIVA } from '@/lib/utils';
 
 interface Props {
@@ -18,6 +19,8 @@ interface Props {
   } | null;
   participacionPagada?: boolean | null;
   onPredicir?: (partido: Partido) => void;
+  /** Si se pasa, muestra la hora de cierre y el estado (abierto/cerrado) del pronóstico. */
+  bloqueado?: boolean;
 }
 
 const estadoBadge: Record<string, { bg: string; text: string; label: string; dot: boolean }> = {
@@ -33,7 +36,7 @@ function fechaCorta(iso: string) {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
-export default function PartidoCard({ partido, prediccion, participacionPagada, onPredicir }: Props) {
+export default function PartidoCard({ partido, prediccion, participacionPagada, onPredicir, bloqueado }: Props) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -125,6 +128,28 @@ export default function PartidoCard({ partido, prediccion, participacionPagada, 
           </span>
         </div>
       </div>
+
+      {/* ── Cierre del pronóstico (por partido) ── */}
+      {bloqueado !== undefined && !fin && (
+        <div className="px-4 pt-1 flex items-center gap-2" data-testid="cierre-partido">
+          <span
+            className="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-[6px] shrink-0"
+            style={bloqueado
+              ? { background: 'color-mix(in srgb, var(--mut) 14%, transparent)', color: 'var(--mut)' }
+              : { background: 'color-mix(in srgb, var(--ex) 14%, transparent)', color: 'var(--ex)' }}
+          >
+            {bloqueado ? '🔒 Cerrado' : '✏️ Abierto'}
+          </span>
+          <span className="text-[12px] truncate" style={{ color: 'var(--mut)' }}>
+            {(() => {
+              const yaEmpezo = mounted && partidoBloqueado(partido, 'auto');
+              if (bloqueado && !yaEmpezo) return 'Cerrado por el administrador';
+              if (!bloqueado && yaEmpezo) return 'Reabierto por el administrador';
+              return `${bloqueado ? 'Cerró' : 'Cierra'} ${fechaStr}${fechaStr ? ' · ' : ''}${horaStr} (CDMX)`;
+            })()}
+          </span>
+        </div>
+      )}
 
       {/* ── Teams + Score ── */}
       <div className="px-4 py-4 flex items-center justify-between gap-2">
