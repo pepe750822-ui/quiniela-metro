@@ -6,7 +6,7 @@ import { DraftPrediccion, Partido } from '@/types';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { Bandera } from '@/components/Bandera';
-import { getMontoJornada, TEMPORADA_ACTIVA, LOGOS_LIGAMX, getFasePase } from '@/lib/utils';
+import { getMontoJornada, TEMPORADA_ACTIVA, LOGOS_LIGAMX, getFasePase, getBonoPase, getPreguntaPase, esJornadaFinal } from '@/lib/utils';
 
 interface Props {
   partido: Partido;
@@ -145,7 +145,7 @@ export default function PrediccionForm({
       return;
     }
     if (esLiguillaVuelta && !clasificadoPred) {
-      toast.error(`Elige quién pasa a ${getFasePase(partido.jornada)} para guardar este pronóstico`);
+      toast.error(esJornadaFinal(partido.jornada) ? 'Elige al campeón para guardar este pronóstico' : `Elige quién pasa a ${getFasePase(partido.jornada)} para guardar este pronóstico`);
       return;
     }
     setLoading(true);
@@ -358,8 +358,8 @@ export default function PrediccionForm({
               {esLiguilla && (
                 <p className="text-[11px]" style={{ color: 'var(--mut)' }}>
                   {esLiguillaVuelta
-                    ? 'Marcador a 90 minutos. Abajo eliges quién pasa (+2 pts).'
-                    : `Solo marcador a 90 minutos. El pase a ${getFasePase(partido.jornada)} se elige en la vuelta.`}
+                    ? `Marcador a 90 minutos. Abajo eliges ${esJornadaFinal(partido.jornada) ? 'al campeón' : 'quién pasa'} (+${getBonoPase(partido.jornada)} pts).`
+                    : esJornadaFinal(partido.jornada) ? 'Solo marcador a 90 minutos. El campeón se elige en la vuelta.' : `Solo marcador a 90 minutos. El pase a ${getFasePase(partido.jornada)} se elige en la vuelta.`}
                 </p>
               )}
             </div>
@@ -397,10 +397,10 @@ export default function PrediccionForm({
                   className="text-[10px] text-center uppercase tracking-widest font-bold"
                   style={{ color: 'var(--text-secondary)' }}
                 >
-                  ¿Quién pasa a {getFasePase(partido.jornada)}?
+                  {getPreguntaPase(partido.jornada)}
                 </p>
                 <p className="text-[10px] text-center" style={{ color: 'var(--mut)' }}>
-                  Obligatorio · +2 pts si aciertas al que avanza en el global
+                  Obligatorio · +{getBonoPase(partido.jornada)} pts si aciertas {esJornadaFinal(partido.jornada) ? 'al campeón' : 'al que avanza en el global'}
                 </p>
                 <div className="flex gap-2">
                   {equiposParaClasificar.map((equipo) => (

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
 import { Partido, Prediccion, DraftPrediccion, Pozo } from '@/types';
-import { getNombreJornada, getFechaKey, equiposE32, BANDERAS_EQUIPOS, getMontoJornada, TEMPORADA_ACTIVA, getNombreJornadaLigaMX, LOGOS_LIGAMX, JORNADA_CHAMPIONS_LIGUILLA, getFasePase } from '@/lib/utils';
+import { getNombreJornada, getFechaKey, equiposE32, BANDERAS_EQUIPOS, getMontoJornada, TEMPORADA_ACTIVA, getNombreJornadaLigaMX, LOGOS_LIGAMX, JORNADA_CHAMPIONS_LIGUILLA, getFasePase, getEtiquetaLiguilla } from '@/lib/utils';
 import { Bandera } from '@/components/Bandera';
 import { ModoCierre, partidoBloqueado, cargarModoCierre } from '@/lib/cierre';
 import PartidoCard from '@/components/PartidoCard';
@@ -1000,7 +1000,7 @@ export default function PrediccionesPage() {
         </h1>
         <p className="text-[14px] font-medium mt-0.5" style={{ color: 'var(--mut)' }}>
           {TEMPORADA_ACTIVA === 'ligamx2026'
-            ? (jornada === 12 ? 'Liga MX J14 + J15 + Europa' : jornada === JORNADA_CHAMPIONS_LIGUILLA ? 'Champions + Liguilla' : jornada === 16 ? 'Liguilla + Europa' : jornada === 11 ? 'J12 + Champions J3' : jornada === 10 ? 'J11 + Champions J2' : jornada === 9 ? 'J9 + J10 + Selección + UEFA' : jornada >= 4 && jornada <= 5 ? 'Liga MX Apertura 2026' : jornada === 8 ? 'J8 + Champions League' : jornada >= 6 ? 'Leagues Cup 2026' : 'Leagues Cup — Fase 1')
+            ? (jornada === 12 ? 'Liga MX J14 + J15 + Europa' : jornada === JORNADA_CHAMPIONS_LIGUILLA ? 'Champions + Liguilla' : jornada === 16 ? 'Liguilla + Europa' : jornada === 17 ? 'Final + Champions' : jornada === 11 ? 'J12 + Champions J3' : jornada === 10 ? 'J11 + Champions J2' : jornada === 9 ? 'J9 + J10 + Selección + UEFA' : jornada >= 4 && jornada <= 5 ? 'Liga MX Apertura 2026' : jornada === 8 ? 'J8 + Champions League' : jornada >= 6 ? 'Leagues Cup 2026' : 'Leagues Cup — Fase 1')
             : 'Predicciones'}
           {' · '}{labelJornada(jornada)}
         </p>
@@ -1010,7 +1010,9 @@ export default function PrediccionesPage() {
           'Llena tus marcadores antes de que se cierren. ¡Que no se te vaya el tren!',
           'Marcador exacto: 3 puntos. Ganador o empate: 1 punto.',
           '¿Tienes varios boletos? Llena los marcadores de cada uno.',
-          ...(jornada === JORNADA_CHAMPIONS_LIGUILLA || jornada === 16
+          ...(jornada === 17
+            ? ['Final: en la vuelta elige al campeón. Si aciertas, +3 puntos extra.']
+            : jornada === JORNADA_CHAMPIONS_LIGUILLA || jornada === 16
             ? [`Liguilla: en la vuelta elige quién pasa a ${getFasePase(jornada)}. Si aciertas, +2 puntos extra.`]
             : []),
         ]} />
@@ -1581,8 +1583,10 @@ export default function PrediccionesPage() {
                   LMX12:{ label: '⚽ J12 Liga MX',        color: '#4f46e5', bg: 'rgba(79,70,229,0.08)',  border: 'rgba(79,70,229,0.25)'  },
                   UCL3: { label: '⭐ Champions J3',       color: 'var(--rs)', bg: 'color-mix(in srgb, var(--rs) 8%, transparent)', border: 'color-mix(in srgb, var(--rs) 25%, transparent)' },
                   UCL5: { label: '⭐ Champions League',   color: 'var(--rs)', bg: 'color-mix(in srgb, var(--rs) 8%, transparent)', border: 'color-mix(in srgb, var(--rs) 25%, transparent)' },
-                  LIGUILLA: { label: jornada >= 16 ? '🏆 Semifinales Liguilla' : '🏆 Liguilla Cuartos', color: 'var(--br)', bg: 'color-mix(in srgb, var(--br) 8%, transparent)', border: 'color-mix(in srgb, var(--br) 25%, transparent)' },
+                  LIGUILLA: { label: getEtiquetaLiguilla(jornada), color: 'var(--br)', bg: 'color-mix(in srgb, var(--br) 8%, transparent)', border: 'color-mix(in srgb, var(--br) 25%, transparent)' },
                   EUROPA: { label: '🌍 Europa', color: '#22c55e', bg: 'rgba(34,197,94,0.08)', border: 'rgba(34,197,94,0.25)' },
+                  UCL6: { label: '⭐ Champions J6', color: 'var(--rs)', bg: 'color-mix(in srgb, var(--rs) 8%, transparent)', border: 'color-mix(in srgb, var(--rs) 25%, transparent)' },
+                  FIFA: { label: '🌎 Copa Intercontinental', color: '#f59e0b', bg: 'rgba(245,158,11,0.08)', border: 'rgba(245,158,11,0.25)' },
                   LMX14:   { label: 'Liga MX J14',       color: '#818cf8', bg: 'rgba(99,102,241,0.08)',  border: 'rgba(99,102,241,0.25)'  },
                   LMX15:   { label: 'Liga MX J15',       color: '#a78bfa', bg: 'rgba(139,92,246,0.08)',  border: 'rgba(139,92,246,0.25)'  },
                   EPL8:    { label: 'Premier League F8', color: '#60a5fa', bg: 'rgba(96,165,250,0.08)',  border: 'rgba(96,165,250,0.25)'  },
