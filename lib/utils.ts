@@ -207,6 +207,8 @@ export const labelJornada = (j: number) =>
 
 export const getMontoJornada = (j: number): number => {
   // J15 incluye Champions + Liguilla: $50 por jugador.
+  // J17 (Final + Champions): $100, confirmado por José el 7 dic.
+  if (TEMPORADA_ACTIVA === 'ligamx2026' && j === 17) return 100;
   if (TEMPORADA_ACTIVA === 'ligamx2026' && j >= 6) return 50;
   if (j >= 5) return 100;
   return 50;
