@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
 import { Partido, Prediccion, DraftPrediccion, Pozo } from '@/types';
-import { getNombreJornada, getFechaKey, equiposE32, BANDERAS_EQUIPOS, getMontoJornada, TEMPORADA_ACTIVA, getNombreJornadaLigaMX, LOGOS_LIGAMX, JORNADA_CHAMPIONS_LIGUILLA, getFasePase, getEtiquetaLiguilla } from '@/lib/utils';
+import { getNombreJornada, getFechaKey, equiposE32, BANDERAS_EQUIPOS, getMontoJornada, TEMPORADA_ACTIVA, getNombreJornadaLigaMX, LOGOS_LIGAMX, JORNADA_CHAMPIONS_LIGUILLA, getFasePase, getEtiquetaLiguilla, tienePase } from '@/lib/utils';
 import { Bandera } from '@/components/Bandera';
 import { ModoCierre, partidoBloqueado, cargarModoCierre } from '@/lib/cierre';
 import PartidoCard from '@/components/PartidoCard';
@@ -688,7 +688,7 @@ export default function PrediccionesPage() {
   const handlePublicar = async () => {
     if (!userId) return;
     const faltanPasesPublicar = partidos.filter(
-      p => p.grupo === 'LIGUILLA' && p.es_vuelta === true && !predicciones[p.id]?.clasificado_pred
+      p => tienePase(p) && !predicciones[p.id]?.clasificado_pred
     );
     if (faltanPasesPublicar.length > 0) {
       toast.error(
@@ -920,7 +920,7 @@ export default function PrediccionesPage() {
   const jornadaCompleta = predichasEnJornada >= totalEnJornada && totalEnJornada > 0;
 
   // Liguilla: además de los 26 pronósticos, deben estar las 4 elecciones de pase.
-  const vueltasLiguilla = partidos.filter(p => p.grupo === 'LIGUILLA' && p.es_vuelta === true);
+  const vueltasLiguilla = partidos.filter(p => tienePase(p));
   const faltanPases = vueltasLiguilla.filter(p => !predicciones[p.id]?.clasificado_pred);
   const pasesCompletos = faltanPases.length === 0;
   const detalleFaltanPases = faltanPases
@@ -1011,7 +1011,7 @@ export default function PrediccionesPage() {
           'Marcador exacto: 3 puntos. Ganador o empate: 1 punto.',
           '¿Tienes varios boletos? Llena los marcadores de cada uno.',
           ...(jornada === 17
-            ? ['Final: en la vuelta elige al campeón. Si aciertas, +3 puntos extra.']
+            ? ['Final: en la vuelta elige al campeón. Si aciertas, +3 puntos extra.', 'Toluca vs Palmeiras: elige quién pasa a la Challenger Cup. Si aciertas, +2 puntos extra.']
             : jornada === JORNADA_CHAMPIONS_LIGUILLA || jornada === 16
             ? [`Liguilla: en la vuelta elige quién pasa a ${getFasePase(jornada)}. Si aciertas, +2 puntos extra.`]
             : []),

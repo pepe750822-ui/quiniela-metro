@@ -186,11 +186,19 @@ export const getNombreJornadaLigaMX = (j: number) => {
 export const getFasePase = (jornada: number): string =>
   jornada >= 17 ? 'campeón' : jornada >= 16 ? 'la final' : 'semifinales';
 
-// J17 = Final: en la vuelta se elige al campeón y vale +3 (antes +2).
-export const esJornadaFinal = (jornada: number): boolean => jornada >= 17;
-export const getBonoPase = (jornada: number): number => (esJornadaFinal(jornada) ? 3 : 2);
-export const getPreguntaPase = (jornada: number): string =>
-  esJornadaFinal(jornada) ? '¿Quién será el campeón?' : `¿Quién pasa a ${getFasePase(jornada)}?`;
+// Partidos donde se elige quién pasa: vueltas de Liguilla y eliminatorias FIFA
+// (ej. Toluca vs Palmeiras, J17) marcadas con es_vuelta = true.
+// Final Liga MX (J17): se elige al campeón y vale +3; los demás pases valen +2.
+type PartidoPaseInfo = { jornada: number; grupo?: string | null; es_vuelta?: boolean | null };
+const GRUPOS_CON_PASE = ['LIGUILLA', 'FIFA'];
+export const tienePase = (p?: PartidoPaseInfo | null): boolean =>
+  !!p && p.es_vuelta === true && GRUPOS_CON_PASE.includes(p.grupo ?? '');
+export const esFinalLigaMX = (p: PartidoPaseInfo): boolean => p.grupo === 'LIGUILLA' && p.jornada >= 17;
+export const getBonoPase = (p: PartidoPaseInfo): number => (esFinalLigaMX(p) ? 3 : 2);
+export const getDestinoPase = (p: PartidoPaseInfo): string =>
+  p.grupo === 'FIFA' ? 'la Challenger Cup' : getFasePase(p.jornada);
+export const getPreguntaPase = (p: PartidoPaseInfo): string =>
+  esFinalLigaMX(p) ? '¿Quién será el campeón?' : `¿Quién pasa a ${getDestinoPase(p)}?`;
 export const getEtiquetaLiguilla = (jornada: number): string =>
   jornada >= 17 ? '🏆 Gran Final Liga MX' : jornada >= 16 ? '🏆 Semifinales Liguilla' : '🏆 Liguilla Cuartos';
 
