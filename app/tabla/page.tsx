@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { Bandera } from '@/components/Bandera';
-import { getNombreJornada, getNombreJornadaLigaMX, labelJornada, BANDERAS_EQUIPOS, LOGOS_LIGAMX, TEMPORADA_ACTIVA, getBonoPase, getEtiquetaLiguilla } from '@/lib/utils';
+import { getNombreJornada, getNombreJornadaLigaMX, labelJornada, BANDERAS_EQUIPOS, LOGOS_LIGAMX, TEMPORADA_ACTIVA, getBonoPase, getEtiquetaLiguilla, tienePase } from '@/lib/utils';
 import ReglasFaseFinal from '@/components/ReglasFaseFinal';
 import DesempateTabla from '@/components/DesempateTabla';
 import { calcularJornadaActual } from '@/lib/jornadaActual';
@@ -449,13 +449,13 @@ export default function TablaPage() {
 
   const necesitaTerminacionPartido = (partido: any): boolean => {
     if (TEMPORADA_ACTIVA === 'ligamx2026') {
-      return partido.grupo === 'LC' || (partido.grupo === 'LIGUILLA' && partido.es_vuelta === true);
+      return partido.grupo === 'LC' || tienePase(partido);
     }
     return partido.jornada >= 5;
   };
 
-  const esLiguillaVueltaPartido = (partido: { grupo?: string | null; es_vuelta?: boolean | null }): boolean =>
-    partido.grupo === 'LIGUILLA' && partido.es_vuelta === true;
+  const esLiguillaVueltaPartido = (partido: { jornada: number; grupo?: string | null; es_vuelta?: boolean | null }): boolean =>
+    tienePase(partido);
 
   const descargarCSV = () => {
     const ahora = new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' });
@@ -1234,7 +1234,7 @@ export default function TablaPage() {
                 const pred = getPred(part.user_id, partido.id, part.quiniela_extra_id);
                 const pts = pred?.puntos_ganados ?? null;
                 if (esLiguillaVueltaPartido(partido) && pts !== null && pred) {
-                  const ptsPase = (partido.clasificado && pred.clasificado_pred === partido.clasificado) ? getBonoPase(partido.jornada) : 0;
+                  const ptsPase = (partido.clasificado && pred.clasificado_pred === partido.clasificado) ? getBonoPase(partido) : 0;
                   const ptsBase = Math.max(0, pts - ptsPase);
                   return (
                     <td key={partido.id} className="px-1 py-1 text-center" style={{ borderLeft: '1px solid var(--border-color)', borderBottom: '1px solid var(--border-color)', minWidth: 64 }}>

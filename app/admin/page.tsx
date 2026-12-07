@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { Partido, Jugador, Pozo, Participacion } from '@/types';
-import { emailCorto, mostrarNombre, getNombreJornada, getNombreJornadaLigaMX, getMontoJornada, BANDERAS_EQUIPOS, TEMPORADA_ACTIVA, JORNADA_CHAMPIONS_LIGUILLA, getBonoPase, getPreguntaPase } from '@/lib/utils';
+import { emailCorto, mostrarNombre, getNombreJornada, getNombreJornadaLigaMX, getMontoJornada, BANDERAS_EQUIPOS, TEMPORADA_ACTIVA, JORNADA_CHAMPIONS_LIGUILLA, getBonoPase, getPreguntaPase, tienePase } from '@/lib/utils';
 import { toast } from 'sonner';
 import { Bandera } from '@/components/Bandera';
 import CierrePronosticos from '@/components/admin/CierrePronosticos';
@@ -496,7 +496,7 @@ export default function AdminPage() {
       && fechaPartidoH < new Date('2026-08-14T00:00:00Z');
     const esElim = (partidoObj?.jornada ?? 0) >= 5 || esLeaguesCupH;
     const esLiguilla = partidoObj?.grupo === 'LIGUILLA';
-    const esLiguillaVuelta = esLiguilla && partidoObj?.es_vuelta === true;
+    const esLiguillaVuelta = tienePase(partidoObj);
     const yaFinalizado = partidoObj?.estado === 'finalizado';
 
     if (yaFinalizado
@@ -653,11 +653,11 @@ export default function AdminPage() {
             </button>
           )}
         </div>
-        {partido.grupo === 'LIGUILLA' && partido.es_vuelta && (
+        {tienePase(partido) && (
           <div className="rounded-xl px-3 py-2 space-y-2"
             style={{ background: 'color-mix(in srgb, var(--br) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--br) 25%, transparent)' }}>
             <p className="text-[10px] uppercase tracking-widest font-bold" style={{ color: 'var(--accent-gold)' }}>
-              {getPreguntaPase(partido.jornada)}
+              {getPreguntaPase(partido)}
             </p>
             <select
               value={res?.clasificado ?? ''}
@@ -676,7 +676,7 @@ export default function AdminPage() {
               <option value={partido.equipo_visitante}>{partido.equipo_visitante}</option>
             </select>
             <p className="text-[10px]" style={{ color: 'var(--text-secondary)' }}>
-              Si no eliges, nadie recibe el bono de +{getBonoPase(partido.jornada)}. Puedes corregirlo después.
+              Si no eliges, nadie recibe el bono de +{getBonoPase(partido)}. Puedes corregirlo después.
             </p>
           </div>
         )}

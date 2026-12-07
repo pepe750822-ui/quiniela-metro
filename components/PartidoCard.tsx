@@ -6,7 +6,7 @@ import { Partido } from '@/types';
 import { Bandera } from '@/components/Bandera';
 import { ChipPuntos } from '@/components/ui/Puntos';
 import { partidoBloqueado } from '@/lib/cierre';
-import { formatearHoraCDMX, BANDERAS_EQUIPOS, TEMPORADA_ACTIVA, getBonoPase, esJornadaFinal, getFasePase } from '@/lib/utils';
+import { formatearHoraCDMX, BANDERAS_EQUIPOS, TEMPORADA_ACTIVA, getBonoPase, esFinalLigaMX, getDestinoPase, tienePase } from '@/lib/utils';
 
 interface Props {
   partido: Partido;
@@ -58,7 +58,7 @@ export default function PartidoCard({ partido, prediccion, participacionPagada, 
     && fechaPartido < new Date('2026-08-14T06:00:00Z');
   const mostrarTerminacion = partido.jornada >= 5 || esLeaguesCup;
   const esLiguilla        = partido.grupo === 'LIGUILLA';
-  const esLiguillaVuelta  = esLiguilla && partido.es_vuelta === true;
+  const esLiguillaVuelta  = tienePase(partido);
 
   const esLC = partido.grupo === 'LC';
 
@@ -104,7 +104,7 @@ export default function PartidoCard({ partido, prediccion, participacionPagada, 
             {fechaStr}{fechaStr ? ' · ' : ''}{horaStr}
           </span>
           <span className="text-[12px] font-semibold px-1.5 py-0.5 rounded-[6px] shrink-0" style={{ border: '1px solid var(--ln)', color: 'var(--ink2)' }}>
-            {partido.grupo ? `${partido.grupo === 'LIGUILLA' ? (esJornadaFinal(partido.jornada) ? 'Final' : 'Liguilla') : partido.grupo} · ` : ''}J{partido.jornada}
+            {partido.grupo ? `${partido.grupo === 'LIGUILLA' ? (esFinalLigaMX(partido) ? 'Final' : 'Liguilla') : partido.grupo} · ` : ''}J{partido.jornada}
           </span>
         </span>
 
@@ -315,11 +315,11 @@ export default function PartidoCard({ partido, prediccion, participacionPagada, 
               className="rounded-xl px-3 py-2 flex items-center justify-between"
               style={{ background: 'color-mix(in srgb, var(--ink) 3%, transparent)', border: '1px solid color-mix(in srgb, var(--ink) 6%, transparent)', fontSize: 11 }}
             >
-              <span style={{ color: 'var(--mut)' }}>{esJornadaFinal(partido.jornada) ? '🏆 Campeón' : `🎯 Pase a ${getFasePase(partido.jornada)}`}</span>
+              <span style={{ color: 'var(--mut)' }}>{esFinalLigaMX(partido) ? '🏆 Campeón' : `🎯 Pase a ${getDestinoPase(partido)}`}</span>
               {!partido.clasificado ? (
                 <span style={{ color: 'var(--mut)' }}>por definir</span>
               ) : prediccion.clasificado_pred === partido.clasificado ? (
-                <span style={{ color: 'var(--ex)', fontWeight: 700 }}>+{getBonoPase(partido.jornada)} pts ✅</span>
+                <span style={{ color: 'var(--ex)', fontWeight: 700 }}>+{getBonoPase(partido)} pts ✅</span>
               ) : (
                 <span style={{ color: 'var(--fl)', fontWeight: 700 }}>
                   +0 {prediccion.clasificado_pred ? '✗' : '(sin pick)'}

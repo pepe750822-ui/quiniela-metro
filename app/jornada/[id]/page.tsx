@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { Partido, Prediccion } from '@/types';
-import { TEMPORADA_ACTIVA, JORNADA_CHAMPIONS_LIGUILLA } from '@/lib/utils';
+import { TEMPORADA_ACTIVA, JORNADA_CHAMPIONS_LIGUILLA, tienePase } from '@/lib/utils';
 
 interface ParticipanteVista {
   key: string;
@@ -259,7 +259,7 @@ export default function JornadaPage() {
                                   style={{ fontFamily: 'var(--font-display)', fontSize: '1rem', color: 'var(--text-primary)' }}>
                                   {pred.goles_local_pred} – {pred.goles_visitante_pred}
                                 </span>
-                                {partido.grupo === 'LIGUILLA' && partido.es_vuelta && (
+                                {tienePase(partido) && (
                                   <span className="text-[9px] px-1.5 py-0.5 rounded-full max-w-[110px] truncate"
                                     title={pred.clasificado_pred ?? undefined}
                                     style={{ background: 'color-mix(in srgb, var(--br) 12%, transparent)', color: 'var(--br)' }}>
