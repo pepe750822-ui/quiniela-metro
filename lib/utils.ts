@@ -13,6 +13,7 @@ export const LOGOS_LIGAMX: Record<string, string> = {
   'Tigres':       '/logos/tigres.svg',
   'Pumas':        '/logos/pumas.svg',
   'Toluca':       '/logos/toluca.svg',
+  'Palmeiras':    '/logos/palmeiras.svg',
   'Atlas':        '/logos/atlas.svg',
   'León':         '/logos/leon.svg',
   'Pachuca':      '/logos/pachuca.svg',
@@ -176,13 +177,22 @@ export const getNombreJornadaLigaMX = (j: number) => {
   if (j === 12) return 'Liga MX J14 + J15 + Europa';
   if (j === JORNADA_CHAMPIONS_LIGUILLA) return 'Champions + Liguilla';
   if (j === 16) return 'Liguilla + Europa';
+  if (j === 17) return 'Final + Champions';
   return `J${j}`;
 };
 
 // Ronda a la que se avanza en la vuelta de Liguilla según la jornada.
 // J15 = cuartos (pasa a semifinales); J16 = semifinales (pasa a la final).
 export const getFasePase = (jornada: number): string =>
-  jornada >= 16 ? 'la final' : 'semifinales';
+  jornada >= 17 ? 'campeón' : jornada >= 16 ? 'la final' : 'semifinales';
+
+// J17 = Final: en la vuelta se elige al campeón y vale +3 (antes +2).
+export const esJornadaFinal = (jornada: number): boolean => jornada >= 17;
+export const getBonoPase = (jornada: number): number => (esJornadaFinal(jornada) ? 3 : 2);
+export const getPreguntaPase = (jornada: number): string =>
+  esJornadaFinal(jornada) ? '¿Quién será el campeón?' : `¿Quién pasa a ${getFasePase(jornada)}?`;
+export const getEtiquetaLiguilla = (jornada: number): string =>
+  jornada >= 17 ? '🏆 Gran Final Liga MX' : jornada >= 16 ? '🏆 Semifinales Liguilla' : '🏆 Liguilla Cuartos';
 
 export const labelJornada = (j: number) =>
   TEMPORADA_ACTIVA === 'ligamx2026' ? getNombreJornadaLigaMX(j) : getNombreJornada(j);

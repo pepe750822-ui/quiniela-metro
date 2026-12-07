@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { Bandera } from '@/components/Bandera';
-import { getNombreJornada, getNombreJornadaLigaMX, labelJornada, BANDERAS_EQUIPOS, LOGOS_LIGAMX, TEMPORADA_ACTIVA } from '@/lib/utils';
+import { getNombreJornada, getNombreJornadaLigaMX, labelJornada, BANDERAS_EQUIPOS, LOGOS_LIGAMX, TEMPORADA_ACTIVA, getBonoPase, getEtiquetaLiguilla } from '@/lib/utils';
 import ReglasFaseFinal from '@/components/ReglasFaseFinal';
 import DesempateTabla from '@/components/DesempateTabla';
 import { calcularJornadaActual } from '@/lib/jornadaActual';
@@ -665,8 +665,10 @@ export default function TablaPage() {
     UCL2: { label: '⭐ Champions J2',       color: 'var(--rs)', bg: 'color-mix(in srgb, var(--rs) 6%, transparent)', border: 'color-mix(in srgb, var(--rs) 30%, transparent)' },
     LMX12:{ label: '⚽ J12 Liga MX',        color: '#4f46e5', bg: 'rgba(79,70,229,0.06)',  border: 'rgba(79,70,229,0.3)'  },
     UCL3: { label: '⭐ Champions J3',       color: 'var(--rs)', bg: 'color-mix(in srgb, var(--rs) 6%, transparent)', border: 'color-mix(in srgb, var(--rs) 30%, transparent)' },
-    LIGUILLA: { label: jornada >= 16 ? '🏆 Semifinales Liguilla' : '🏆 Liguilla Cuartos', color: 'var(--br)', bg: 'color-mix(in srgb, var(--br) 6%, transparent)', border: 'color-mix(in srgb, var(--br) 30%, transparent)' },
+    LIGUILLA: { label: getEtiquetaLiguilla(jornada), color: 'var(--br)', bg: 'color-mix(in srgb, var(--br) 6%, transparent)', border: 'color-mix(in srgb, var(--br) 30%, transparent)' },
     EUROPA: { label: '🌍 Europa', color: '#22c55e', bg: 'rgba(34,197,94,0.06)', border: 'rgba(34,197,94,0.3)' },
+    UCL6: { label: '⭐ Champions J6', color: 'var(--rs)', bg: 'color-mix(in srgb, var(--rs) 6%, transparent)', border: 'color-mix(in srgb, var(--rs) 30%, transparent)' },
+    FIFA: { label: '🌎 Copa Intercontinental', color: '#f59e0b', bg: 'rgba(245,158,11,0.06)', border: 'rgba(245,158,11,0.3)' },
     LMX14:   { label: 'Liga MX J14',       color: '#818cf8', bg: 'rgba(99,102,241,0.06)',  border: 'rgba(99,102,241,0.3)'  },
     LMX15:   { label: 'Liga MX J15',       color: '#a78bfa', bg: 'rgba(139,92,246,0.06)',  border: 'rgba(139,92,246,0.3)'  },
     EPL8:    { label: 'Premier League F8', color: '#60a5fa', bg: 'rgba(96,165,250,0.06)',  border: 'rgba(96,165,250,0.3)'  },
@@ -1232,7 +1234,7 @@ export default function TablaPage() {
                 const pred = getPred(part.user_id, partido.id, part.quiniela_extra_id);
                 const pts = pred?.puntos_ganados ?? null;
                 if (esLiguillaVueltaPartido(partido) && pts !== null && pred) {
-                  const ptsPase = (partido.clasificado && pred.clasificado_pred === partido.clasificado) ? 2 : 0;
+                  const ptsPase = (partido.clasificado && pred.clasificado_pred === partido.clasificado) ? getBonoPase(partido.jornada) : 0;
                   const ptsBase = Math.max(0, pts - ptsPase);
                   return (
                     <td key={partido.id} className="px-1 py-1 text-center" style={{ borderLeft: '1px solid var(--border-color)', borderBottom: '1px solid var(--border-color)', minWidth: 64 }}>
@@ -1248,7 +1250,7 @@ export default function TablaPage() {
                         </div>
                         <div style={{ color: ptsPase ? 'var(--ex)' : 'var(--fl)' }}>
                           {partido.clasificado
-                            ? <>🎯 Pase {ptsPase ? '+2' : '+0'}</>
+                            ? <>🎯 Pase {ptsPase ? `+${ptsPase}` : '+0'}</>
                             : <>🎯 Pase ?</>}
                         </div>
                         <div style={{ borderTop: '1px solid color-mix(in srgb, var(--mut) 20%, transparent)', marginTop: 2, paddingTop: 2, fontWeight: 700, fontSize: 11, color: pts >= 4 ? 'var(--rs)' : pts === 3 ? 'var(--ex)' : pts === 2 ? '#60a5fa' : pts === 1 ? 'var(--rs)' : 'var(--fl)' }}>{pts}pts</div>

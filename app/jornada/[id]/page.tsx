@@ -145,7 +145,7 @@ export default function JornadaPage() {
       style={{ paddingTop: 'max(20px, calc(env(safe-area-inset-top) + 12px))' }}
     >
       <div style={{ animation: 'fadeInUp 0.4s ease-out' }}>
-        <Encabezado titulo={jornada === JORNADA_CHAMPIONS_LIGUILLA ? 'Champions + Liguilla' : jornada === 16 ? 'Liguilla + Europa' : `Jornada ${jornada}`} estacion={jornada} volver="/dashboard" subtitulo="Predicciones de los participantes" />
+        <Encabezado titulo={jornada === JORNADA_CHAMPIONS_LIGUILLA ? 'Champions + Liguilla' : jornada === 16 ? 'Liguilla + Europa' : jornada === 17 ? 'Final + Champions' : `Jornada ${jornada}`} estacion={jornada} volver="/dashboard" subtitulo="Predicciones de los participantes" />
         <p className="text-[10px] mt-2 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
           ✅ <strong style={{ color: 'var(--ex)' }}>Válido</strong> = publicado y pago confirmado · ⏳ <strong style={{ color: 'var(--rs)' }}>Pago pendiente</strong> = publicado, esperando confirmación
         </p>
