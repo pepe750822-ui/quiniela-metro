@@ -14,6 +14,8 @@ export const LOGOS_LIGAMX: Record<string, string> = {
   'Pumas':        '/logos/pumas.svg',
   'Toluca':       '/logos/toluca.svg',
   'Palmeiras':    '/logos/palmeiras.svg',
+  'Mamelodi Sundowns':  '/logos/sundowns.svg',
+  'Toluca o Palmeiras': '/logos/toluca-palmeiras.png',
   'Atlas':        '/logos/atlas.svg',
   'León':         '/logos/leon.svg',
   'Pachuca':      '/logos/pachuca.svg',
