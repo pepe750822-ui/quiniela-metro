@@ -1,19 +1,25 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { TEMPORADA_ACTIVA } from '@/lib/utils'
-import { encontrarFixture, traducirEstado, type FixtureApi } from '@/lib/envivo'
+import { encontrarEvento, espnAPartido, fechaCdmx, fechaUtc, slugEspn, type EventoEspn, type PartidoFuente } from '@/lib/envivo'
+import { getLigaPartido } from '@/lib/liga'
 
-// Marcador en vivo (API-Football). SOLO escribe columnas *_vivo / api_fixture_id /
+// Marcador en vivo (ESPN, sin llave). SOLO escribe columnas *_vivo / api_fixture_id /
 // minuto_* / estado_vivo / vivo_actualizado. NUNCA goles_local, goles_visitante, estado,
 // clasificado ni como_termino (el trigger de puntos depende de ellos).
 
-const API_URL = 'https://v3.football.api-sports.io'
-const COLS_VIEJAS = 'id, equipo_local, equipo_visitante, fecha_hora, estado'
+const ESPN_URL = 'https://site.api.espn.com/apis/site/v2/sports/soccer'
+const MAX_LLAMADAS = 6
+const COLS_BASE = 'id, equipo_local, equipo_visitante, fecha_hora, estado, jornada, grupo'
+const COLS_VIEJAS = `${COLS_BASE}, liga`
 const COLS_VIVO = 'api_fixture_id, goles_local_vivo, goles_visitante_vivo, minuto_en_vivo, minuto_extra_vivo, estado_vivo'
 const HEADERS_CACHE = { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=30' }
 
 interface Fila {
   id: string
+  jornada: number
+  grupo?: string | null
+  liga?: string | null
   equipo_local: string
   equipo_visitante: string
   fecha_hora: string
@@ -42,23 +48,25 @@ function sinDatos(motivo: string) {
   return NextResponse.json({ ok: false, motivo, partidos: [] }, { status: 200 })
 }
 
-async function llamarApi(path: string, key: string): Promise<{ fixtures: FixtureApi[]; error?: string }> {
-  const res = await fetch(`${API_URL}${path}`, {
-    headers: { 'x-apisports-key': key },
-    next: { revalidate: 60 },
-  })
-  if (!res.ok) return { fixtures: [], error: `api_http_${res.status}` }
-  const data = await res.json()
-  const errs = data?.errors
-  const hayErrores = Array.isArray(errs) ? errs.length > 0 : errs && typeof errs === 'object' && Object.keys(errs).length > 0
-  if (hayErrores) return { fixtures: [], error: 'api_error' }
-  return { fixtures: Array.isArray(data?.response) ? (data.response as FixtureApi[]) : [] }
+async function traerEventos(url: string): Promise<PartidoFuente[]> {
+  try {
+    const res = await fetch(url, {
+      next: { revalidate: 60 },
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; QuinielaMetro/1.0)', Accept: 'application/json' },
+      signal: AbortSignal.timeout(8000),
+    })
+    if (!res.ok) { console.warn('[api/live] ESPN http', res.status, url); return [] }
+    const data = await res.json()
+    const eventos: unknown = data?.events
+    if (!Array.isArray(eventos)) return []
+    return eventos.map(e => espnAPartido(e as EventoEspn)).filter((e): e is PartidoFuente => e !== null)
+  } catch {
+    console.warn('[api/live] ESPN falló', url)
+    return []
+  }
 }
 
 export async function GET() {
-  const key = process.env.API_SPORTS_KEY
-  if (!key) return sinDatos('sin_api_key')
-
   try {
     const supabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -80,55 +88,61 @@ export async function GET() {
     let columnasOk = true
     let r = await consulta(`${COLS_VIEJAS}, ${COLS_VIVO}`)
     if (r.error && columnaFaltante(r.error)) {
+      // puede faltar `liga` o las columnas *_vivo: se prueba sin las vivo, y luego sin liga
       columnasOk = false
       avisarColumnas()
       r = await consulta(COLS_VIEJAS)
+      if (r.error && columnaFaltante(r.error)) r = await consulta(COLS_BASE)
     }
     if (r.error) return sinDatos('error_bd')
     const filas = (r.data ?? []) as unknown as Fila[]
     if (filas.length === 0) return NextResponse.json({ ok: true, partidos: [] }, { headers: HEADERS_CACHE })
 
-    // Llamada 1: todo lo que está en vivo
-    const vivo = await llamarApi('/fixtures?live=all', key)
-    if (vivo.error) return sinDatos(vivo.error)
-    const fixtures = [...vivo.fixtures]
-
-    // Llamada 2 (opcional): filas con id conocido que ya no están en la lista en vivo (silbatazo final)
-    const idsVivos = new Set(vivo.fixtures.map(f => f.fixture.id))
-    const faltantes = filas
-      .filter(f => f.api_fixture_id != null && !idsVivos.has(f.api_fixture_id)
-        && (f.estado_vivo == null || traducirEstado(f.estado_vivo) === 'vivo'))
-      .map(f => f.api_fixture_id as number)
-    const idsUnicos = [...new Set(faltantes)].slice(0, 20)
-    if (idsUnicos.length > 0) {
-      const extra = await llamarApi(`/fixtures?ids=${idsUnicos.join('-')}`, key)
-      if (!extra.error) fixtures.push(...extra.fixtures)
+    // URLs únicas (liga × fecha CDMX/UTC), acotadas
+    const urls = new Set<string>()
+    for (const f of filas) {
+      if (Number.isNaN(new Date(f.fecha_hora).getTime())) continue
+      const slug = slugEspn(getLigaPartido(f))
+      for (const d of new Set([fechaCdmx(f.fecha_hora), fechaUtc(f.fecha_hora)])) {
+        urls.add(`${ESPN_URL}/${slug}/scoreboard?dates=${d}`)
+      }
     }
+    const resultados = await Promise.allSettled([...urls].slice(0, MAX_LLAMADAS).map(traerEventos))
+    const porId = new Map<number, PartidoFuente>()
+    for (const x of resultados) {
+      if (x.status === 'fulfilled') for (const e of x.value) porId.set(e.id, e)
+    }
+    const eventos = [...porId.values()]
 
     const ahoraIso = new Date().toISOString()
     const partidos: Record<string, unknown>[] = []
 
     for (const fila of filas) {
-      const fx = encontrarFixture(fila, fixtures)
-      if (!fx) continue
+      const hallado = encontrarEvento(fila, eventos)
+      if (!hallado) continue
+      const { evento: ev, invertido } = hallado
+      const gl = invertido ? ev.golesVisitante : ev.golesLocal
+      const gv = invertido ? ev.golesLocal : ev.golesVisitante
       const nuevo = {
-        api_fixture_id: fx.fixture.id,
-        goles_local_vivo: fx.goals.home ?? 0,
-        goles_visitante_vivo: fx.goals.away ?? 0,
-        minuto_en_vivo: fx.fixture.status.elapsed ?? null,
-        minuto_extra_vivo: fx.fixture.status.extra ?? null,
-        estado_vivo: fx.fixture.status.short,
+        api_fixture_id: ev.id,
+        goles_local_vivo: gl ?? 0,
+        goles_visitante_vivo: gv ?? 0,
+        minuto_en_vivo: ev.minuto,
+        minuto_extra_vivo: ev.extra,
+        estado_vivo: ev.estadoCorto,
       }
-      partidos.push({ id: fila.id, ...nuevo })
+      // 'pre': la tarjeta sigue mostrando la hora; solo se guarda el id
+      if (ev.fase === 'in' || ev.fase === 'post') partidos.push({ id: fila.id, ...nuevo })
 
       if (!columnasOk) continue
-      const cambio = (Object.keys(nuevo) as (keyof typeof nuevo)[]).some(k => (fila[k] ?? null) !== nuevo[k])
+      const aEscribir = ev.fase === 'in' || ev.fase === 'post' ? nuevo : { api_fixture_id: ev.id }
+      const cambio = (Object.keys(aEscribir) as (keyof typeof nuevo)[]).some(k => (fila[k] ?? null) !== nuevo[k])
       if (!cambio) continue
 
       // Solo columnas *_vivo; nunca filas finalizadas
       const { error } = await supabase
         .from('quiniela_partidos')
-        .update({ ...nuevo, vivo_actualizado: ahoraIso })
+        .update({ ...aEscribir, vivo_actualizado: ahoraIso })
         .eq('id', fila.id)
         .neq('estado', 'finalizado')
       if (error) {

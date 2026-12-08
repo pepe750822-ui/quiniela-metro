@@ -1,4 +1,4 @@
-// Lógica pura del marcador en vivo (API-Football). Sin dependencias de React/Supabase.
+// Lógica pura del marcador en vivo (ESPN). Sin dependencias de React/Supabase.
 
 // Diccionario inglés → español
 export const EQUIPOS: Record<string, string> = {
@@ -84,25 +84,27 @@ export function normalizarEquipo(s: string): string {
     .trim();
 }
 
-// Nombre en nuestra BD → nombres posibles en la API
+// Nombre en nuestra BD → nombres posibles en ESPN
 export const ALIAS_EQUIPOS: Record<string, string[]> = {
-  'Bayern de Múnich': ['Bayern München', 'Bayern Munich'],
-  'Slavia Praga': ['Slavia Praha', 'Slavia Prague'],
-  'Club Brujas': ['Club Brugge KV', 'Club Brugge'],
-  'AEK Atenas': ['AEK Athens FC', 'AEK Athens'],
-  'Inter de Milán': ['Inter'],
-  'Atlético de Madrid': ['Atletico Madrid'],
-  'PSG': ['Paris Saint Germain'],
-  'Guadalajara': ['Guadalajara Chivas', 'Chivas'],
-  'Chivas': ['Guadalajara Chivas'],
+  'Bayern de Múnich': ['Bayern Munich', 'Bayern München'],
+  'Slavia Praga': ['Slavia Prague', 'Slavia Praha'],
+  'Club Brujas': ['Club Brugge'],
+  'AEK Atenas': ['AEK Athens'],
+  'Inter de Milán': ['Internazionale', 'Inter Milan'],
+  'Atlético de Madrid': ['Atlético Madrid', 'Atletico Madrid'],
+  'PSG': ['Paris Saint-Germain'],
+  'Guadalajara': ['Guadalajara', 'Chivas'],
+  'Chivas': ['Guadalajara', 'Chivas'],
   'AS Roma': ['AS Roma', 'Roma'],
   'Sabah FK': ['Sabah'],
-  'Viking Stavanger': ['Viking'],
+  'Viking Stavanger': ['Viking FK', 'Viking'],
+  'Feyenoord': ['Feyenoord Rotterdam'],
+  'Fenerbahçe': ['Fenerbahce'],
   'LASK Linz': ['LASK'],
-  'Bodø/Glimt': ['Bodo/Glimt'],
-  'Sporting CP': ['Sporting CP', 'Sporting Lisbon'],
-  'América': ['Club America'],
-  'Pumas': ['U.N.A.M. - Pumas', 'Pumas UNAM'],
+  'Bodø/Glimt': ['Bodo/Glimt', 'FK Bodo/Glimt'],
+  'Sporting CP': ['Sporting CP', 'Sporting'],
+  'América': ['América', 'Club América'],
+  'Pumas': ['Pumas UNAM'],
   'Toluca': ['Toluca'],
   'Palmeiras': ['Palmeiras'],
   'Mamelodi Sundowns': ['Mamelodi Sundowns'],
@@ -110,7 +112,7 @@ export const ALIAS_EQUIPOS: Record<string, string[]> = {
   'Shakhtar Donetsk': ['Shakhtar Donetsk'],
 };
 
-// Alias adicionales: español (EQUIPOS invertido) → inglés de la API
+// Alias adicionales: español (EQUIPOS invertido) → inglés
 const ALIAS_NORM: Map<string, string[]> = (() => {
   const m = new Map<string, string[]>();
   const add = (k: string, v: string) => {
@@ -143,10 +145,163 @@ export function mismoEquipo(db: string, api: string): boolean {
   return alias.some(x => x.length >= 4 && (x === b || contieneTokens(b, x) || contieneTokens(x, b)));
 }
 
-export interface FixtureApi {
-  fixture: { id: number; date: string; status: { short: string; elapsed: number | null; extra?: number | null } };
-  teams: { home: { name: string }; away: { name: string } };
-  goals: { home: number | null; away: number | null };
+/** Abreviatura de ESPN: solo igualdad exacta normalizada (nombre BD o alias), nunca subcadena. */
+function mismaAbreviatura(db: string, abrev: string): boolean {
+  const a = normalizarEquipo(db);
+  const b = normalizarEquipo(abrev);
+  if (!a || !b) return false;
+  return a === b || (ALIAS_NORM.get(a) ?? []).includes(b);
+}
+
+// ---------------------------------------------------------------------------
+// ESPN scoreboard (site.api.espn.com), sin llave
+// ---------------------------------------------------------------------------
+
+export interface EquipoEspn {
+  homeAway?: string;
+  score?: string | number | null;
+  team?: { displayName?: string; shortDisplayName?: string; name?: string; abbreviation?: string };
+}
+
+export interface EventoEspn {
+  id: string;
+  date: string;
+  status?: {
+    displayClock?: string;
+    period?: number;
+    type?: { state?: string; name?: string; completed?: boolean; shortDetail?: string };
+  };
+  competitions?: { competitors?: EquipoEspn[] }[];
+}
+
+/** Forma neutral de un partido de la fuente (independiente del proveedor). */
+export interface PartidoFuente {
+  id: number;
+  fecha: string;
+  local: string[];
+  visitante: string[];
+  abrevLocal: string;
+  abrevVisitante: string;
+  golesLocal: number | null;
+  golesVisitante: number | null;
+  estadoCorto: string | null;
+  minuto: number | null;
+  extra: number | null;
+  fase: 'pre' | 'in' | 'post' | 'otro';
+}
+
+export function slugEspn(liga: string): string {
+  const l = (liga ?? '').trim();
+  if (l.startsWith('Liga MX')) return 'mex.1';
+  switch (l) {
+    case 'Champions League': return 'uefa.champions';
+    case 'LaLiga': return 'esp.1';
+    case 'Premier League': return 'eng.1';
+    case 'Serie A': return 'ita.1';
+    case 'Bundesliga': return 'ger.1';
+    case 'Ligue 1': return 'fra.1';
+    case 'Europa League': return 'uefa.europa';
+    case 'Conference League': return 'uefa.europa.conf';
+    case 'Leagues Cup': return 'concacaf.leagues.cup';
+    case 'Copa Intercontinental': return 'fifa.intercontinental_cup';
+    default: return 'all';
+  }
+}
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+function ymd(d: Date): string {
+  return `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}`;
+}
+
+/** Fecha YYYYMMDD en UTC. */
+export function fechaUtc(iso: string): string {
+  return ymd(new Date(iso));
+}
+
+/** Fecha YYYYMMDD en Ciudad de México (UTC-6 fijo, sin horario de verano). */
+export function fechaCdmx(iso: string): string {
+  return ymd(new Date(new Date(iso).getTime() - 6 * 3600_000));
+}
+
+/** Código corto (los que entiende la UI) a partir del estado de ESPN. */
+export function estadoCortoEspn(ev: EventoEspn): { corto: string | null; fase: PartidoFuente['fase'] } {
+  const st = ev.status;
+  const state = (st?.type?.state ?? '').toLowerCase();
+  const name = (st?.type?.name ?? '').toUpperCase();
+  const has = (k: string) => name.includes(k);
+  if (state === 'pre') return { corto: 'NS', fase: 'pre' };
+  if (state === 'in') {
+    let c: string;
+    if (has('SHOOTOUT')) c = 'P';
+    else if (has('HALFTIME_ET') || has('END_OF_REGULATION') || has('END_OF_EXTRATIME')) c = 'BT';
+    else if (has('HALFTIME')) c = 'HT';
+    else if (has('EXTRA') || has('OVERTIME')) c = 'ET';
+    else if (has('SUSPENDED') || has('DELAYED')) c = 'SUSP';
+    else if (st?.period === 1 || has('FIRST')) c = '1H';
+    else if (st?.period === 2 || has('SECOND')) c = '2H';
+    else c = 'LIVE';
+    return { corto: c, fase: 'in' };
+  }
+  if (state === 'post') {
+    let c: string;
+    if (has('POSTPONED')) c = 'PST';
+    else if (has('CANCEL')) c = 'CANC';
+    else if (has('ABANDON')) c = 'ABD';
+    else if (has('PEN')) c = 'PEN';
+    else if (has('AET') || has('EXTRA')) c = 'AET';
+    else c = 'FT';
+    return { corto: c, fase: 'post' };
+  }
+  return { corto: null, fase: 'otro' };
+}
+
+/** "45'+2'" → {45, 2}; "35'" → {35, null}; "HT"/"" → nulls. */
+export function parsearReloj(clock: string | null | undefined): { minuto: number | null; extra: number | null } {
+  const m = /(\d+)\s*'?\s*(?:\+\s*(\d+))?/.exec(clock ?? '');
+  if (!m) return { minuto: null, extra: null };
+  return { minuto: parseInt(m[1], 10), extra: m[2] ? parseInt(m[2], 10) : null };
+}
+
+function nombresEquipo(c: EquipoEspn): string[] {
+  const t = c.team ?? {};
+  return [t.displayName, t.shortDisplayName, t.name].filter((x): x is string => typeof x === 'string' && x.trim() !== '');
+}
+
+function golesDe(c: EquipoEspn): number | null {
+  const n = parseInt(String(c.score ?? ''), 10);
+  return Number.isNaN(n) ? null : n;
+}
+
+/** Adapta un evento de ESPN; null si está mal formado. */
+export function espnAPartido(ev: EventoEspn | null | undefined): PartidoFuente | null {
+  if (!ev || typeof ev !== 'object') return null;
+  const id = Number(ev.id);
+  if (!Number.isFinite(id) || typeof ev.date !== 'string') return null;
+  const comps = ev.competitions?.[0]?.competitors;
+  if (!Array.isArray(comps)) return null;
+  const home = comps.find(c => c?.homeAway === 'home');
+  const away = comps.find(c => c?.homeAway === 'away');
+  if (!home || !away) return null;
+  const { corto, fase } = estadoCortoEspn(ev);
+  const { minuto, extra } = fase === 'in' ? parsearReloj(ev.status?.displayClock) : { minuto: null, extra: null };
+  return {
+    id,
+    fecha: ev.date,
+    local: nombresEquipo(home),
+    visitante: nombresEquipo(away),
+    abrevLocal: home.team?.abbreviation ?? '',
+    abrevVisitante: away.team?.abbreviation ?? '',
+    golesLocal: golesDe(home),
+    golesVisitante: golesDe(away),
+    estadoCorto: corto,
+    minuto,
+    extra,
+    fase,
+  };
+}
+
+function equipoCoincide(db: string, nombres: string[], abrev: string): boolean {
+  return nombres.some(n => mismoEquipo(db, n)) || (abrev !== '' && mismaAbreviatura(db, abrev));
 }
 
 export interface FilaVentana {
@@ -159,19 +314,33 @@ export interface FilaVentana {
 
 const VENTANA_MATCH_MS = 20 * 60 * 1000;
 
-/** Busca el fixture de la API que corresponde a una fila: por id, o por hora + ambos nombres. */
-export function encontrarFixture(fila: FilaVentana, fixtures: FixtureApi[]): FixtureApi | null {
+export interface EventoEncontrado {
+  evento: PartidoFuente;
+  /** true si ESPN lista al revés (nuestro local es su visitante): hay que intercambiar los goles. */
+  invertido: boolean;
+}
+
+/** Busca el evento de ESPN de una fila: por id, o por hora (±20 min) + ambos equipos (en cualquier orientación). */
+export function encontrarEvento(fila: FilaVentana, eventos: PartidoFuente[]): EventoEncontrado | null {
+  const orientacion = (e: PartidoFuente): boolean | null => {
+    const l = (n: string[], a: string) => equipoCoincide(fila.equipo_local, n, a);
+    const v = (n: string[], a: string) => equipoCoincide(fila.equipo_visitante, n, a);
+    if (l(e.local, e.abrevLocal) && v(e.visitante, e.abrevVisitante)) return false;
+    if (l(e.visitante, e.abrevVisitante) && v(e.local, e.abrevLocal)) return true;
+    return null;
+  };
   if (fila.api_fixture_id != null) {
-    const porId = fixtures.find(f => f.fixture.id === fila.api_fixture_id);
-    if (porId) return porId;
+    const porId = eventos.find(e => e.id === fila.api_fixture_id);
+    if (porId) return { evento: porId, invertido: orientacion(porId) === true };
   }
   const t = new Date(fila.fecha_hora).getTime();
   if (Number.isNaN(t)) return null;
-  return fixtures.find(f =>
-    Math.abs(new Date(f.fixture.date).getTime() - t) <= VENTANA_MATCH_MS &&
-    mismoEquipo(fila.equipo_local, f.teams.home.name) &&
-    mismoEquipo(fila.equipo_visitante, f.teams.away.name)
-  ) ?? null;
+  for (const e of eventos) {
+    if (Math.abs(new Date(e.fecha).getTime() - t) > VENTANA_MATCH_MS) continue;
+    const o = orientacion(e);
+    if (o !== null) return { evento: e, invertido: o };
+  }
+  return null;
 }
 
 export interface DatosVivo {
