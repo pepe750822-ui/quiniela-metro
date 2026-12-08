@@ -9,6 +9,7 @@ import { getNombreJornada, getFechaKey, equiposE32, BANDERAS_EQUIPOS, getMontoJo
 import { Bandera } from '@/components/Bandera';
 import { ModoCierre, partidoBloqueado, cargarModoCierre } from '@/lib/cierre';
 import PartidoCard from '@/components/PartidoCard';
+import { useMarcadorEnVivo } from '@/lib/useMarcadorEnVivo';
 import PrediccionForm from '@/components/PrediccionForm';
 import ReglasFaseFinal from '@/components/ReglasFaseFinal';
 import { toast } from 'sonner';
@@ -321,6 +322,7 @@ export default function PrediccionesPage() {
   const router = useRouter();
   const [userId, setUserId]               = useState<string | null>(null);
   const [partidos, setPartidos]           = useState<Partido[]>([]);
+  const partidosVivo = useMarcadorEnVivo(partidos);
   const [predicciones, setPredicciones]   = useState<Record<string, Prediccion>>({});
   const [partidoActivo, setPartidoActivo] = useState<Partido | null>(null);
   const [loading, setLoading]             = useState(true);
@@ -945,7 +947,7 @@ export default function PrediccionesPage() {
     return false;
   };
 
-  const resolvedPartidos = partidos.map(p => {
+  const resolvedPartidos = partidosVivo.map(p => {
     if (jornada !== 4) return p;
     const key = getFechaKey(p.fecha_hora);
     const eq = equiposE32[key];

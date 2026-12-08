@@ -26,6 +26,13 @@ export interface Partido {
   streaming?: string | null;
   liga?: string | null;
   marcador_url?: string | null;
+  api_fixture_id?: number | null;
+  goles_local_vivo?: number | null;
+  goles_visitante_vivo?: number | null;
+  minuto_en_vivo?: number | null;
+  minuto_extra_vivo?: number | null;
+  estado_vivo?: string | null;
+  vivo_actualizado?: string | null;
 }
 
 export interface Prediccion {

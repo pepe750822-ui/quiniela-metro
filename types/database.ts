@@ -49,6 +49,13 @@ export interface Tables {
       es_vuelta: boolean;
       liga?: string | null;
       marcador_url?: string | null;
+      api_fixture_id?: number | null;
+      goles_local_vivo?: number | null;
+      goles_visitante_vivo?: number | null;
+      minuto_en_vivo?: number | null;
+      minuto_extra_vivo?: number | null;
+      estado_vivo?: string | null;
+      vivo_actualizado?: string | null;
     };
     Insert: Omit<Tables['quiniela_partidos']['Row'], 'id'>;
     Update: Partial<Tables['quiniela_partidos']['Insert']>;
