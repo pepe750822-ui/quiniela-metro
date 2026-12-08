@@ -1,21 +1,25 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+import { verificarAdmin } from '@/lib/adminAuth';
 
 const bodySchema = z.object({
   equipo: z.string().min(1, 'equipo requerido'),
-  secret: z.string().min(1, 'secret requerido'),
 });
 
 // Jornada especial para bono LC (distinto de J6=6)
 const JORNADA_CAMPEON_LC = 10;
 
 export async function POST(request: Request) {
+  const auth = await verificarAdmin(request);
+  if (!auth.ok) return auth.response;
+
+  // Cliente creado dentro del handler para no requerir env vars al compilar
+  const supabaseAdmin = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  );
+
   let body: unknown;
   try {
     body = await request.json();
@@ -31,11 +35,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { equipo, secret } = parsed.data;
-
-  if (secret !== process.env.CLEANUP_SECRET) {
-    return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
-  }
+  const { equipo } = parsed.data;
 
   // 1. Fetch all LC picks
   const { data: picks, error: picksErr } = await supabaseAdmin

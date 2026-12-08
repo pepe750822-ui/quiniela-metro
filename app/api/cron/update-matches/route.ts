@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { EQUIPOS } from '@/lib/envivo'
+import { esCronDeVercel } from '@/lib/cronAuth'
+import { verificarAdmin } from '@/lib/adminAuth'
 
 
 const ESTADOS: Record<string, string> = {
@@ -11,10 +13,8 @@ const ESTADOS: Record<string, string> = {
 }
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url)
-  const secret = searchParams.get('secret')
-
-  if (secret !== process.env.CLEANUP_SECRET) {
+  // Cron de Vercel, o admin con sesión verificada en el servidor (botón del panel)
+  if (!esCronDeVercel(request) && !(await verificarAdmin(request)).ok) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
