@@ -7,6 +7,7 @@ import { Bandera } from '@/components/Bandera';
 import LigaLink from '@/components/LigaLink';
 import { ChipPuntos } from '@/components/ui/Puntos';
 import { partidoBloqueado } from '@/lib/cierre';
+import { marcadorVisible } from '@/lib/envivo';
 import { formatearHoraCDMX, BANDERAS_EQUIPOS, TEMPORADA_ACTIVA, getBonoPase, esFinalLigaMX, getDestinoPase, tienePase } from '@/lib/utils';
 
 interface Props {
@@ -28,6 +29,7 @@ const estadoBadge: Record<string, { bg: string; text: string; label: string; dot
   pendiente:  { bg: 'var(--pnS)', text: 'var(--ink2)', label: 'Pendiente', dot: false },
   en_curso:   { bg: 'transparent', text: 'var(--lv)', label: 'En vivo', dot: true },
   finalizado: { bg: 'var(--ink)', text: 'var(--bg)', label: 'Final', dot: false },
+  por_confirmar: { bg: 'var(--pnS)', text: 'var(--ink2)', label: 'Por confirmar', dot: false },
 };
 
 // «Jue 12 nov» en hora de CDMX
@@ -43,13 +45,15 @@ export default function PartidoCard({ partido, prediccion, participacionPagada, 
 
   const fechaStr  = mounted ? fechaCorta(partido.fecha_hora) : '';
   const horaStr   = mounted ? formatearHoraCDMX(partido.fecha_hora) : '--:--';
-  const badge     = estadoBadge[partido.estado];
+  const mv        = marcadorVisible(partido);
+  const badge     = estadoBadge[mv.enVivo ? 'en_curso' : mv.porConfirmar ? 'por_confirmar' : partido.estado];
   const puedePredicir = partido.estado === 'pendiente' && !!onPredicir;
 
-  const gl = partido.goles_local ?? 0;
-  const gv = partido.goles_visitante ?? 0;
+  const gl = mv.gl;
+  const gv = mv.gv;
   const fin  = partido.estado === 'finalizado';
-  const vivo = partido.estado === 'en_curso';
+  const vivo = mv.enVivo;
+  const mostrarMarcador = fin || mv.enVivo || mv.porConfirmar;
   const localWins = fin && gl > gv;
   const visitWins = fin && gv > gl;
 
@@ -168,7 +172,7 @@ export default function PartidoCard({ partido, prediccion, participacionPagada, 
 
         {/* Score / Time */}
         <div className="flex flex-col items-center gap-1 shrink-0">
-          {fin || vivo ? (
+          {mostrarMarcador ? (
             <div className="flex items-center gap-1.5">
               <span
                 style={{
@@ -212,6 +216,15 @@ export default function PartidoCard({ partido, prediccion, participacionPagada, 
                 {horaStr}
               </span>
             </div>
+          )}
+          {!fin && mv.minutoTxt && (
+            <span
+              className="text-[13px] font-semibold leading-none tabular-nums"
+              style={{ color: mv.porConfirmar ? 'var(--mut)' : 'var(--lv)' }}
+              data-testid="minuto-vivo"
+            >
+              {mv.minutoTxt}
+            </span>
           )}
           {partido.marcador_penales && (
             <span

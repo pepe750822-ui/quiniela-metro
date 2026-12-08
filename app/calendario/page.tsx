@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
@@ -10,6 +10,8 @@ import { formatearFechaCDMX, formatearDiaCDMX, formatearHoraCDMX, getFechaCDMX, 
 import { ChipPuntos } from '@/components/ui/Puntos';
 import { partidoBloqueado } from '@/lib/cierre';
 import { BANDERAS_EQUIPOS } from '@/lib/utils';
+import { marcadorVisible } from '@/lib/envivo';
+import { useMarcadorEnVivo } from '@/lib/useMarcadorEnVivo';
 import Metrin, { MetrinCargando } from '@/components/ui/Metrin';
 
 interface Partido {
@@ -35,6 +37,13 @@ interface Partido {
   es_vuelta?: boolean | null;
   marcador_penales?: string | null;
   marcador_tiempo_extra?: string | null;
+  api_fixture_id?: number | null;
+  goles_local_vivo?: number | null;
+  goles_visitante_vivo?: number | null;
+  minuto_en_vivo?: number | null;
+  minuto_extra_vivo?: number | null;
+  estado_vivo?: string | null;
+  vivo_actualizado?: string | null;
 }
 
 interface MiPrediccion {
@@ -51,6 +60,9 @@ const PRED_COLS = 'partido_id, goles_local_pred, goles_visitante_pred, puntos_ga
 export default function CalendarioPage() {
   const [partidos, setPartidos] = useState<Partido[]>([]);
   const [loading, setLoading] = useState(true);
+  const partidosVivo = useMarcadorEnVivo(partidos);
+  const partidosRef = useRef<Partido[]>([]);
+  useEffect(() => { partidosRef.current = partidosVivo; }, [partidosVivo]);
   const [userId, setUserId] = useState<string | null>(null);
   const [predicciones, setPredicciones] = useState<Record<string, MiPrediccion>>({});
 
@@ -123,14 +135,22 @@ export default function CalendarioPage() {
         { event: 'UPDATE', schema: 'public', table: 'quiniela_partidos' },
         (payload) => {
           const updatedPartido = payload.new as Partido;
+          const previo = partidosRef.current.find(p => p.id === updatedPartido.id);
           setPartidos(prev => prev.map(p => p.id === updatedPartido.id ? updatedPartido : p));
-          
-          if (updatedPartido.estado === 'en_curso') {
-            toast.info(`¡Gol en el partido ${updatedPartido.equipo_local} vs ${updatedPartido.equipo_visitante}!`);
-          } else if (updatedPartido.estado === 'finalizado') {
-            // el trigger de BD puede tardar un instante en calcular puntos
-            setTimeout(() => setRefreshTick(t => t + 1), 1500);
-            toast.success(`Partido finalizado: ${updatedPartido.equipo_local} ${updatedPartido.goles_local} - ${updatedPartido.goles_visitante} ${updatedPartido.equipo_visitante}`);
+
+          const nombre = `${updatedPartido.equipo_local} vs ${updatedPartido.equipo_visitante}`;
+          if (updatedPartido.estado === 'finalizado') {
+            if (previo && previo.estado !== 'finalizado') {
+              // el trigger de BD puede tardar un instante en calcular puntos
+              setTimeout(() => setRefreshTick(t => t + 1), 1500);
+              toast.success(`Partido finalizado: ${updatedPartido.equipo_local} ${updatedPartido.goles_local} - ${updatedPartido.goles_visitante} ${updatedPartido.equipo_visitante}`);
+            }
+          } else if (previo) {
+            const antes = marcadorVisible(previo);
+            const ahora = marcadorVisible(updatedPartido);
+            if (ahora.enVivo && (ahora.gl > antes.gl || ahora.gv > antes.gv)) {
+              toast.info(`¡Gol! ${nombre}: ${ahora.gl} - ${ahora.gv}`);
+            }
           }
         }
       )
@@ -155,7 +175,7 @@ export default function CalendarioPage() {
   }, [partidos]);
 
   // Deduplicar por id antes de renderizar
-  const partidosUnicos = partidos.filter(
+  const partidosUnicos = partidosVivo.filter(
     (p, index, self) => index === self.findIndex(t => t.id === p.id)
   );
 
@@ -202,7 +222,7 @@ export default function CalendarioPage() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {lista.map(partido => partido.equipo_local === 'A definir' || !partido.equipo_local ? (
+                {lista.map(partido => { const mv = marcadorVisible(partido); return partido.equipo_local === 'A definir' || !partido.equipo_local ? (
                   <div key={partido.id} id={`partido-${partido.id}`} className="opacity-40 text-slate-500 text-xs rounded-2xl p-3 border border-white/5 bg-white/[0.02] flex items-center justify-between">
                     <span>Por definir</span>
                     <span>{formatearFechaCDMX(partido.fecha_hora)}</span>
@@ -210,7 +230,7 @@ export default function CalendarioPage() {
                 ) : (
                   <div key={partido.id} id={`partido-${partido.id}`} className="relative bg-white/5 backdrop-blur-md rounded-2xl p-5 border border-white/10 hover:border-orange-500/50 transition-all duration-300">
                     
-                    {partido.estado === 'en_curso' && (
+                    {mv.enVivo && (
                       <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-red-500/20 text-red-500 text-xs font-bold px-2 py-1 rounded-md animate-pulse">
                         <div className="w-1.5 h-1.5 bg-red-500 rounded-full" />
                         EN VIVO
@@ -239,12 +259,19 @@ export default function CalendarioPage() {
                       </div>
 
                       <div className="flex flex-col items-center justify-center w-1/3">
-                        {(partido.estado === 'en_curso' || partido.estado === 'finalizado') ? (
-                          <div className="text-3xl font-black text-slate-900 dark:text-white flex gap-3">
-                            <span className={partido.estado === 'en_curso' ? 'text-orange-400' : ''}>{partido.goles_local}</span>
-                            <span className="text-gray-600">-</span>
-                            <span className={partido.estado === 'en_curso' ? 'text-orange-400' : ''}>{partido.goles_visitante}</span>
-                          </div>
+                        {(mv.enVivo || mv.porConfirmar || partido.estado === 'finalizado') ? (
+                          <>
+                            <div className="text-3xl font-black text-slate-900 dark:text-white flex gap-3">
+                              <span className={mv.enVivo ? 'text-orange-400' : ''}>{mv.gl}</span>
+                              <span className="text-gray-600">-</span>
+                              <span className={mv.enVivo ? 'text-orange-400' : ''}>{mv.gv}</span>
+                            </div>
+                            {partido.estado !== 'finalizado' && mv.minutoTxt && (
+                              <span className={`mt-1 text-xs font-semibold tabular-nums ${mv.enVivo ? 'text-orange-400' : 'text-gray-500'}`} data-testid="minuto-vivo">
+                                {mv.minutoTxt}
+                              </span>
+                            )}
+                          </>
                         ) : (
                           <div className="text-sm font-semibold text-gray-500 bg-white/5 px-3 py-1.5 rounded-lg border border-white/5">
                             {formatearHoraCDMX(partido.fecha_hora)}
@@ -331,7 +358,7 @@ export default function CalendarioPage() {
                       </div>
                     )}
                   </div>
-                ))}
+                ); })}
               </div>
             </div>
           ))}

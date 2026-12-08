@@ -6,6 +6,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import LigaLink from '@/components/LigaLink';
 import { Partido, Prediccion } from '@/types';
+import { marcadorVisible } from '@/lib/envivo';
+import { useMarcadorEnVivo } from '@/lib/useMarcadorEnVivo';
 import { TEMPORADA_ACTIVA, JORNADA_CHAMPIONS_LIGUILLA, tienePase } from '@/lib/utils';
 
 interface ParticipanteVista {
@@ -40,7 +42,8 @@ export default function JornadaPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const jornada = Number(id);
-  const [partidos, setPartidos]           = useState<Partido[]>([]);
+  const [partidosBase, setPartidos]       = useState<Partido[]>([]);
+  const partidos = useMarcadorEnVivo(partidosBase);
   const [participantes, setParticipantes] = useState<ParticipanteVista[]>([]);
   const [userId, setUserId]               = useState<string | null>(null);
   const [loading, setLoading]             = useState(true);
@@ -245,6 +248,7 @@ export default function JornadaPage() {
                     <div>
                       {partidos.map((partido, pi) => {
                         const pred = p.predicciones[partido.id];
+                        const mv = marcadorVisible(partido);
                         return (
                           <div
                             key={partido.id}
@@ -256,6 +260,15 @@ export default function JornadaPage() {
                                 {partido.equipo_local} vs {partido.equipo_visitante}
                               </span>
                               <LigaLink partido={partido} className="!text-[10px]" />
+                              {(mv.enVivo || mv.porConfirmar) && (
+                                <span
+                                  className="text-[11px] font-semibold tabular-nums"
+                                  style={{ color: mv.enVivo ? 'var(--lv)' : 'var(--mut)' }}
+                                  data-testid="marcador-vivo"
+                                >
+                                  {mv.gl}-{mv.gv}{mv.minutoTxt ? ` · ${mv.minutoTxt}` : ''}
+                                </span>
+                              )}
                             </div>
                             {pred ? (
                               <div className="shrink-0 flex items-center gap-2">
