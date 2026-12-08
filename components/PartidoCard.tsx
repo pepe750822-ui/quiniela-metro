@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Partido } from '@/types';
 import { Bandera } from '@/components/Bandera';
+import LigaLink from '@/components/LigaLink';
 import { ChipPuntos } from '@/components/ui/Puntos';
 import { partidoBloqueado } from '@/lib/cierre';
 import { formatearHoraCDMX, BANDERAS_EQUIPOS, TEMPORADA_ACTIVA, getBonoPase, esFinalLigaMX, getDestinoPase, tienePase } from '@/lib/utils';
@@ -99,13 +100,11 @@ export default function PartidoCard({ partido, prediccion, participacionPagada, 
       <div
         className="px-4 pt-3 pb-1 flex items-center justify-between gap-2"
       >
-        <span className="flex items-center gap-2 min-w-0">
-          <span className="text-[13px] font-medium truncate" style={{ color: 'var(--mut)' }}>
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+          <span className="text-[13px] font-medium whitespace-nowrap shrink-0" style={{ color: 'var(--mut)' }}>
             {fechaStr}{fechaStr ? ' · ' : ''}{horaStr}
           </span>
-          <span className="text-[12px] font-semibold px-1.5 py-0.5 rounded-[6px] shrink-0" style={{ border: '1px solid var(--ln)', color: 'var(--ink2)' }}>
-            {partido.grupo ? `${partido.grupo === 'LIGUILLA' ? (esFinalLigaMX(partido) ? 'Final' : 'Liguilla') : partido.grupo} · ` : ''}J{partido.jornada}
-          </span>
+          <LigaLink partido={partido} />
         </span>
 
         <div

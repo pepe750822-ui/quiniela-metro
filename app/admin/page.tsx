@@ -8,6 +8,8 @@ import { Partido, Jugador, Pozo, Participacion } from '@/types';
 import { emailCorto, mostrarNombre, getNombreJornada, getNombreJornadaLigaMX, getMontoJornada, BANDERAS_EQUIPOS, TEMPORADA_ACTIVA, JORNADA_CHAMPIONS_LIGUILLA, getBonoPase, getPreguntaPase, tienePase } from '@/lib/utils';
 import { toast } from 'sonner';
 import { Bandera } from '@/components/Bandera';
+import LigaLink from '@/components/LigaLink';
+import { LIGAS_SUGERIDAS, ligaPorGrupo } from '@/lib/liga';
 import CierrePronosticos from '@/components/admin/CierrePronosticos';
 
 interface ParticipacionConNombre extends Participacion {
@@ -72,6 +74,9 @@ export default function AdminPage() {
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [fechasLiguilla, setFechasLiguilla] = useState<Record<string, string>>({});
   const [guardandoFecha, setGuardandoFecha] = useState<string | null>(null);
+  const [editandoLigaId, setEditandoLigaId] = useState<string | null>(null);
+  const [ligaForm, setLigaForm] = useState<{ liga: string; url: string }>({ liga: '', url: '' });
+  const [guardandoLiga, setGuardandoLiga] = useState<string | null>(null);
 
   // Apodos
   const [jugadores, setJugadores] = useState<Jugador[]>([]);
@@ -594,6 +599,35 @@ export default function AdminPage() {
       toast.error('Error: ' + error.message);
     } else {
       toast.success('📅 Fecha actualizada');
+      await cargarPartidos();
+    }
+  };
+
+  // Liga y enlace de marcador de un partido (ambos opcionales).
+  const iniciarEdicionLiga = (partido: Partido) => {
+    setLigaForm({ liga: partido.liga ?? '', url: partido.marcador_url ?? '' });
+    setEditandoLigaId(partido.id);
+  };
+
+  const handleGuardarLiga = async (partidoId: string) => {
+    const liga = ligaForm.liga.trim();
+    const url = ligaForm.url.trim();
+    if (url) {
+      let valida = false;
+      try { valida = new URL(url).protocol === 'https:'; } catch { valida = false; }
+      if (!valida) { toast.error('El enlace debe empezar con https://'); return; }
+    }
+    setGuardandoLiga(partidoId);
+    const { error } = await supabase
+      .from('quiniela_partidos')
+      .update({ liga: liga || null, marcador_url: url || null })
+      .eq('id', partidoId);
+    setGuardandoLiga(null);
+    if (error) {
+      toast.error('Error: ' + error.message);
+    } else {
+      toast.success('✅ Liga guardada');
+      setEditandoLigaId(null);
       await cargarPartidos();
     }
   };
@@ -2174,6 +2208,9 @@ export default function AdminPage() {
         </button>
         {seccionesAbiertas.resultados && (
         <div className="space-y-3">
+          <datalist id="ligas-sugeridas">
+            {LIGAS_SUGERIDAS.map(l => <option key={l} value={l} />)}
+          </datalist>
           {partidos.map(partido => {
             return (
               <div key={partido.id} id={`partido-${partido.id}`} className="rounded-2xl p-4 space-y-3"
@@ -2197,6 +2234,44 @@ export default function AdminPage() {
                   {partido.equipo_local} vs {partido.equipo_visitante}
                   <Bandera emoji={partido.bandera_visitante ?? ''} nombre={partido.equipo_visitante} size="sm" />
                 </p>
+                <div className="flex items-center justify-center gap-2 flex-wrap">
+                  <LigaLink partido={partido} />
+                  {editandoLigaId !== partido.id && (
+                    <button onClick={() => iniciarEdicionLiga(partido)}
+                      className="h-7 px-2 rounded-lg text-[11px] font-bold transition-all active:scale-95"
+                      style={{ background: 'color-mix(in srgb, var(--br) 20%, transparent)', color: 'var(--accent-gold)', border: '1px solid color-mix(in srgb, var(--br) 30%, transparent)' }}>
+                      Editar liga
+                    </button>
+                  )}
+                </div>
+                {editandoLigaId === partido.id && (
+                  <div className="space-y-2">
+                    <input type="text" list="ligas-sugeridas" name={`liga-${partido.id}`}
+                      placeholder={ligaPorGrupo(partido.grupo)}
+                      value={ligaForm.liga}
+                      onChange={e => setLigaForm(f => ({ ...f, liga: e.target.value }))}
+                      className="w-full h-9 px-3 rounded-lg text-xs"
+                      style={{ background: 'var(--bg)', color: 'var(--text-primary)', border: '1px solid var(--border)' }} />
+                    <input type="url" name={`marcador-url-${partido.id}`}
+                      placeholder="Enlace manual opcional (si está vacío se usa Google)"
+                      value={ligaForm.url}
+                      onChange={e => setLigaForm(f => ({ ...f, url: e.target.value }))}
+                      className="w-full h-9 px-3 rounded-lg text-xs"
+                      style={{ background: 'var(--bg)', color: 'var(--text-primary)', border: '1px solid var(--border)' }} />
+                    <div className="flex items-center justify-center gap-2">
+                      <button onClick={() => handleGuardarLiga(partido.id)} disabled={guardandoLiga === partido.id}
+                        className="h-9 px-3 rounded-lg text-xs font-bold transition-all active:scale-95 disabled:opacity-50"
+                        style={{ background: 'color-mix(in srgb, var(--br) 20%, transparent)', color: 'var(--accent-gold)', border: '1px solid color-mix(in srgb, var(--br) 30%, transparent)', fontFamily: 'var(--font-display)' }}>
+                        {guardandoLiga === partido.id ? 'Guardando…' : 'Guardar liga'}
+                      </button>
+                      <button onClick={() => setEditandoLigaId(null)}
+                        className="h-9 px-3 rounded-lg text-xs font-bold transition-all active:scale-95"
+                        style={{ color: 'var(--mut)', border: '1px solid var(--border)' }}>
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                )}
                 {partido.estado !== 'finalizado' && renderMarcadorInputs(partido)}
                 {partido.estado === 'finalizado' && editandoId === partido.id && renderMarcadorInputs(partido)}
                 {partido.estado === 'finalizado' && editandoId !== partido.id && (

@@ -24,6 +24,8 @@ export interface Partido {
   tv_abierta?: string | null;
   tv_paga?: string | null;
   streaming?: string | null;
+  liga?: string | null;
+  marcador_url?: string | null;
 }
 
 export interface Prediccion {
