@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { esCronDeVercel } from '@/lib/cronAuth'
 
 const EQUIPOS: Record<string, string> = {
   'Guadalajara': 'Guadalajara',
@@ -9,10 +10,7 @@ const EQUIPOS: Record<string, string> = {
 }
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url)
-  const secret = searchParams.get('secret')
-
-  if (secret !== process.env.CLEANUP_SECRET) {
+  if (!esCronDeVercel(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

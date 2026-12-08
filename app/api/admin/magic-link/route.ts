@@ -1,12 +1,12 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import { verificarAdmin } from '@/lib/adminAuth'
 
 export async function POST(request: Request) {
-  const { email, secret } = await request.json()
-  
-  if (secret !== process.env.CLEANUP_SECRET) {
-    return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
-  }
+  const auth = await verificarAdmin(request)
+  if (!auth.ok) return auth.response
+
+  const { email } = await request.json()
 
   const supabaseAdmin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

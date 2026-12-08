@@ -63,6 +63,13 @@ const toDatetimeLocal = (iso: string) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
+// Cabecera Bearer con el token de la sesión; el servidor verifica que sea admin
+async function authHeaders(): Promise<Record<string, string>> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 export default function AdminPage() {
   const router = useRouter();
   const [partidos, setPartidos]   = useState<Partido[]>([]);
@@ -260,11 +267,8 @@ export default function AdminPage() {
     try {
       const res = await fetch('/api/admin/magic-link', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: emailMagic.trim(),
-          secret: 'quiniela-metro-cleanup-2026'
-        })
+        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+        body: JSON.stringify({ email: emailMagic.trim() })
       });
       const data = await res.json();
       if (data.link) {
@@ -1025,8 +1029,7 @@ export default function AdminPage() {
     try {
       const res = await fetch('/api/admin/bono-campeon', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ secret: process.env.NEXT_PUBLIC_CLEANUP_SECRET || 'quiniela-metro-cleanup-2026' }),
+        headers: await authHeaders(),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error);
@@ -1124,11 +1127,8 @@ export default function AdminPage() {
     try {
       const res = await fetch('/api/admin/campeon-lc', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          equipo: campeonLcEquipo,
-          secret: process.env.NEXT_PUBLIC_CLEANUP_SECRET || 'quiniela-metro-cleanup-2026',
-        }),
+        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+        body: JSON.stringify({ equipo: campeonLcEquipo }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Error desconocido');
@@ -1322,9 +1322,7 @@ export default function AdminPage() {
   const actualizarResultados = async () => {
     setActualizando(true);
     try {
-      const res = await fetch(
-        `/api/cron/update-matches?secret=${process.env.NEXT_PUBLIC_CRON_SECRET || 'quiniela-metro-cleanup-2026'}`
-      );
+      const res = await fetch('/api/cron/update-matches', { headers: await authHeaders() });
       const data = await res.json();
       if (data.actualizados > 0) {
         toast.success(`✅ ${data.actualizados} partidos actualizados`);
