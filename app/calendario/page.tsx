@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { Bandera } from '@/components/Bandera';
+import LigaLink from '@/components/LigaLink';
 import { formatearFechaCDMX, formatearDiaCDMX, formatearHoraCDMX, getFechaCDMX, TEMPORADA_ACTIVA } from '@/lib/utils';
 import Metrin, { MetrinCargando } from '@/components/ui/Metrin';
 
@@ -161,6 +162,9 @@ export default function CalendarioPage() {
                       </div>
                     )}
 
+                    <div className="flex justify-end mb-1">
+                      <LigaLink partido={partido} />
+                    </div>
                     <div className="text-right text-xs text-gray-400 mb-2 font-semibold tracking-wider">
                       {partido.grupo === 'LIGUILLA'
                         ? `LIGUILLA · ${partido.es_vuelta ? 'VUELTA' : 'IDA'}`

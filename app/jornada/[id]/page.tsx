@@ -4,6 +4,7 @@ import Encabezado from '@/components/ui/Encabezado';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import LigaLink from '@/components/LigaLink';
 import { Partido, Prediccion } from '@/types';
 import { TEMPORADA_ACTIVA, JORNADA_CHAMPIONS_LIGUILLA, tienePase } from '@/lib/utils';
 
@@ -250,9 +251,12 @@ export default function JornadaPage() {
                             className="px-4 py-2 flex items-center justify-between"
                             style={{ borderTop: pi > 0 ? '1px solid var(--border)' : undefined }}
                           >
-                            <span className="text-xs flex-1 pr-3 truncate" style={{ color: 'var(--text-secondary)' }}>
-                              {partido.equipo_local} vs {partido.equipo_visitante}
-                            </span>
+                            <div className="flex-1 min-w-0 pr-3 flex flex-col items-start gap-1">
+                              <span className="text-xs max-w-full truncate" style={{ color: 'var(--text-secondary)' }}>
+                                {partido.equipo_local} vs {partido.equipo_visitante}
+                              </span>
+                              <LigaLink partido={partido} className="!text-[10px]" />
+                            </div>
                             {pred ? (
                               <div className="shrink-0 flex items-center gap-2">
                                 <span className="font-bold"
