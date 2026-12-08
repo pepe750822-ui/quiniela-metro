@@ -1,11 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
+import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { Bandera } from '@/components/Bandera';
 import LigaLink from '@/components/LigaLink';
 import { formatearFechaCDMX, formatearDiaCDMX, formatearHoraCDMX, getFechaCDMX, TEMPORADA_ACTIVA } from '@/lib/utils';
+import { ChipPuntos } from '@/components/ui/Puntos';
+import { partidoBloqueado } from '@/lib/cierre';
+import { BANDERAS_EQUIPOS } from '@/lib/utils';
 import Metrin, { MetrinCargando } from '@/components/ui/Metrin';
 
 interface Partido {
@@ -33,9 +37,64 @@ interface Partido {
   marcador_tiempo_extra?: string | null;
 }
 
+interface MiPrediccion {
+  partido_id: string;
+  goles_local_pred: number;
+  goles_visitante_pred: number;
+  puntos_ganados: number | null;
+  clasificado_pred: string | null;
+  como_termina_pred: string | null;
+}
+
+const PRED_COLS = 'partido_id, goles_local_pred, goles_visitante_pred, puntos_ganados, clasificado_pred, como_termina_pred';
+
 export default function CalendarioPage() {
   const [partidos, setPartidos] = useState<Partido[]>([]);
   const [loading, setLoading] = useState(true);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [predicciones, setPredicciones] = useState<Record<string, MiPrediccion>>({});
+
+  // Usuario de la sesión (mismo patrón que /predicciones); sin sesión no se muestra nada extra
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      setUserId(data.user?.id ?? null);
+    });
+  }, []);
+
+  const cargarPredicciones = useCallback(async (uid: string, ids: string[]): Promise<Record<string, MiPrediccion>> => {
+    if (ids.length === 0) return {};
+    const lotes: string[][] = [];
+    for (let i = 0; i < ids.length; i += 100) lotes.push(ids.slice(i, i + 100));
+    const resultados = await Promise.all(lotes.map(lote =>
+      supabase
+        .from('quiniela_predicciones')
+        .select(PRED_COLS)
+        .eq('user_id', uid)
+        .is('quiniela_extra_id', null)
+        .in('partido_id', lote)
+    ));
+    const mapa: Record<string, MiPrediccion> = {};
+    for (const { data, error } of resultados) {
+      if (error) { console.error(error); continue; }
+      for (const r of (data ?? []) as MiPrediccion[]) mapa[r.partido_id] = r;
+    }
+    return mapa;
+  }, []);
+
+  const idsKey = partidos.map(p => p.id).join(',');
+  useEffect(() => {
+    if (!userId || !idsKey) return;
+    let vivo = true;
+    cargarPredicciones(userId, idsKey.split(',')).then(m => { if (vivo) setPredicciones(prev => ({ ...prev, ...m })); });
+    return () => { vivo = false; };
+  }, [userId, idsKey, cargarPredicciones]);
+
+  // Los puntos los calcula un trigger en BD: al finalizar un partido se refresca
+  const [refreshTick, setRefreshTick] = useState(0);
+  useEffect(() => {
+    if (!userId || refreshTick === 0 || !idsKey) return;
+    cargarPredicciones(userId, idsKey.split(',')).then(m => setPredicciones(prev => ({ ...prev, ...m })));
+  }, [refreshTick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchPartidos = async () => {
     const { data, error } = await supabase
@@ -69,6 +128,8 @@ export default function CalendarioPage() {
           if (updatedPartido.estado === 'en_curso') {
             toast.info(`¡Gol en el partido ${updatedPartido.equipo_local} vs ${updatedPartido.equipo_visitante}!`);
           } else if (updatedPartido.estado === 'finalizado') {
+            // el trigger de BD puede tardar un instante en calcular puntos
+            setTimeout(() => setRefreshTick(t => t + 1), 1500);
             toast.success(`Partido finalizado: ${updatedPartido.equipo_local} ${updatedPartido.goles_local} - ${updatedPartido.goles_visitante} ${updatedPartido.equipo_visitante}`);
           }
         }
@@ -202,6 +263,57 @@ export default function CalendarioPage() {
                         {partido.como_termino === 'penales' ? '🥅' : partido.como_termino === 'tiempo_extra' ? '⏩' : '⏱️'} {partido.clasificado} avanza{partido.como_termino === 'penales' ? ' en penales' : ' en prórroga'}{partido.como_termino === 'penales' && partido.marcador_penales ? ` (${partido.marcador_penales})` : partido.como_termino === 'tiempo_extra' && partido.marcador_tiempo_extra ? ` (${partido.marcador_tiempo_extra})` : ''}
                       </div>
                     )}
+
+                    {userId && (() => {
+                      const pred = predicciones[partido.id];
+                      const bloqueado = partido.estado !== 'pendiente' || partidoBloqueado(partido);
+                      const fechaP = new Date(partido.fecha_hora);
+                      const esLeaguesCup = TEMPORADA_ACTIVA === 'ligamx2026'
+                        && fechaP >= new Date('2026-08-04T00:00:00Z')
+                        && fechaP < new Date('2026-08-14T06:00:00Z');
+                      const mostrarTerminacion = partido.jornada >= 5 || esLeaguesCup;
+                      if (!pred) {
+                        const sinPred = <span className="text-[11px]" style={{ color: 'var(--mut)' }}>Sin predicción</span>;
+                        return (
+                          <div className="mt-3 pt-2 text-center" style={{ borderTop: '2px dashed var(--ln)' }}>
+                            {bloqueado ? sinPred : (
+                              <Link href="/predicciones" className="text-[11px] underline underline-offset-2" style={{ color: 'var(--mut)' }}>
+                                Sin predicción · Predecir
+                              </Link>
+                            )}
+                          </div>
+                        );
+                      }
+                      const contenido = (
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-[13px] font-medium shrink-0" style={{ color: 'var(--mut)' }}>Mi predicción</span>
+                            <span style={{ fontFamily: 'var(--font-display)', fontSize: 24, color: 'var(--ink)', lineHeight: 1 }}>
+                              {pred.goles_local_pred}–{pred.goles_visitante_pred}
+                            </span>
+                            {bloqueado && (
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-label="Bloqueada" style={{ color: 'var(--mut)' }}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+                            )}
+                            {mostrarTerminacion && pred.como_termina_pred && (
+                              <span className="text-xs" style={{ color: 'var(--mut)' }}>
+                                {pred.como_termina_pred === 'reglamentario' ? '⏱️' : pred.como_termina_pred === 'tiempo_extra' ? '⏩' : '🥅'}
+                              </span>
+                            )}
+                            {mostrarTerminacion && pred.clasificado_pred && (
+                              <Bandera emoji={BANDERAS_EQUIPOS[pred.clasificado_pred] ?? ''} nombre={pred.clasificado_pred} size="sm" />
+                            )}
+                          </div>
+                          {partido.estado === 'finalizado' && (
+                            <ChipPuntos pts={pred.puntos_ganados ?? 0} className="shrink-0" />
+                          )}
+                        </div>
+                      );
+                      return (
+                        <div className="mt-3 pt-3" style={{ borderTop: '2px dashed var(--ln)' }}>
+                          {bloqueado ? contenido : <Link href="/predicciones" className="block">{contenido}</Link>}
+                        </div>
+                      );
+                    })()}
 
                     {partido.estadio && (
                       <div className="mt-2 text-xs text-slate-500 text-center space-y-0.5">
