@@ -198,7 +198,7 @@ export const tienePase = (p?: PartidoPaseInfo | null): boolean =>
 export const esFinalLigaMX = (p: PartidoPaseInfo): boolean => p.grupo === 'LIGUILLA' && p.jornada >= 17;
 export const getBonoPase = (p: PartidoPaseInfo): number => (esFinalLigaMX(p) ? 3 : 2);
 export const getDestinoPase = (p: PartidoPaseInfo): string =>
-  p.grupo === 'FIFA' ? 'la Challenger Cup' : getFasePase(p.jornada);
+  p.grupo === 'FIFA' ? 'la siguiente ronda' : getFasePase(p.jornada);
 export const getPreguntaPase = (p: PartidoPaseInfo): string =>
   esFinalLigaMX(p) ? '¿Quién será el campeón?' : `¿Quién pasa a ${getDestinoPase(p)}?`;
 export const getEtiquetaLiguilla = (jornada: number): string =>
