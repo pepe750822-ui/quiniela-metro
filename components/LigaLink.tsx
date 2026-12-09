@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { getLigaPartido, getMarcadorUrl, type PartidoLigaInfo } from '@/lib/liga';
+import { getEtiquetaChip, getLigaPartido, getMarcadorUrl, type PartidoLigaInfo } from '@/lib/liga';
 
 interface Props {
   partido: PartidoLigaInfo;
@@ -21,7 +21,7 @@ export default function LigaLink({ partido, className = '', style }: Props) {
       className={`text-[12px] font-semibold px-1.5 py-0.5 rounded-[6px] min-w-0 max-w-full inline-flex items-center gap-1 ${className}`}
       style={{ border: '1px solid var(--ln)', color: 'var(--ink2)', ...style }}
     >
-      <span className="truncate">{liga}</span>
+      <span className="truncate">{getEtiquetaChip(partido)}</span>
       <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
         <path d="M3 7l4-4M3.5 3H7v3.5" />
       </svg>
