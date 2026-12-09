@@ -43,6 +43,21 @@ export function getLigaPartido(p: PartidoLigaInfo): string {
   return base;
 }
 
+const LIGA_CORTA: Record<string, string> = {
+  'Champions League': 'Champions',
+  'Premier League': 'Premier',
+  'Conference League': 'Conference',
+  'Copa Intercontinental': 'Intercontinental',
+};
+
+/** Texto corto del chip: "Champions · Ver en vivo". */
+export function getEtiquetaChip(p: PartidoLigaInfo): string {
+  const liga = getLigaPartido(p);
+  const base = liga.split(' · ')[0];
+  const corta = (LIGA_CORTA[base] ?? base) + liga.slice(base.length);
+  return `${corta} · Ver en vivo`;
+}
+
 /** Enlace al marcador en vivo: el manual (https) o una búsqueda de Google. */
 export function getMarcadorUrl(p: PartidoLigaInfo): string {
   const manual = p.marcador_url?.trim();
