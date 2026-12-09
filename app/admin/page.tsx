@@ -1451,6 +1451,26 @@ export default function AdminPage() {
         </button>
       </div>
 
+      {/* ── RESULTADOS AUTOMÁTICOS POR REVISAR ── */}
+      {(() => {
+        const porRevisar = partidos.filter(p => p.estado !== 'finalizado' && p.auto_resultado === 'revisar');
+        if (porRevisar.length === 0) return null;
+        return (
+          <div className="rounded-2xl p-4 space-y-2"
+            style={{ background: 'color-mix(in srgb, var(--br) 12%, transparent)', border: '1px solid var(--br)' }}>
+            <p className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--accent-gold)', fontFamily: 'var(--font-sans)' }}>
+              🤖 Resultados por revisar
+            </p>
+            {porRevisar.map(p => (
+              <p key={p.id} className="text-xs" style={{ color: 'var(--text-primary)' }}>
+                <span className="font-bold">{p.equipo_local} vs {p.equipo_visitante}</span>
+                {p.auto_nota ? ` — ${p.auto_nota}` : ''}
+              </p>
+            ))}
+          </div>
+        );
+      })()}
+
       {/* ── FASE FINAL J6 — CUARTOS DE FINAL ── */}
       {TEMPORADA_ACTIVA !== 'ligamx2026' && <section className="space-y-1">
         <button
@@ -1532,7 +1552,7 @@ export default function AdminPage() {
                             background: partido.estado === 'finalizado' ? 'color-mix(in srgb, var(--mut) 15%, transparent)' : 'color-mix(in srgb, var(--br) 15%, transparent)',
                             color:      partido.estado === 'finalizado' ? 'var(--mut)' : 'var(--accent-gold)',
                           }}>
-                          {partido.estado}
+                          {partido.estado}{partido.auto_resultado === 'registrado' ? ' · 🤖 auto' : ''}
                         </span>
                       </div>
                       <p className="text-sm font-bold text-center" style={{ color: 'var(--text-primary)' }}>
