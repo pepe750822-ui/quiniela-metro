@@ -1013,7 +1013,7 @@ export default function PrediccionesPage() {
           'Marcador exacto: 3 puntos. Ganador o empate: 1 punto.',
           '¿Tienes varios boletos? Llena los marcadores de cada uno.',
           ...(jornada === 17
-            ? ['Final: en la vuelta elige al campeón. Si aciertas, +3 puntos extra.', 'Toluca vs Palmeiras: elige quién pasa a la Challenger Cup. Si aciertas, +2 puntos extra.']
+            ? ['Final: en la vuelta elige al campeón. Si aciertas, +3 puntos extra.', 'Copa Intercontinental: elige quién pasa a la siguiente ronda. Si aciertas, +2 puntos extra.']
             : jornada === JORNADA_CHAMPIONS_LIGUILLA || jornada === 16
             ? [`Liguilla: en la vuelta elige quién pasa a ${getFasePase(jornada)}. Si aciertas, +2 puntos extra.`]
             : []),
