@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { TEMPORADA_ACTIVA } from '@/lib/utils'
-import { encontrarEvento, espnAPartido, fechaCdmx, fechaUtc, slugEspn, type EventoEspn, type PartidoFuente } from '@/lib/envivo'
+import { encontrarEvento, fechaCdmx, fechaUtc, slugEspn, type PartidoFuente } from '@/lib/envivo'
+import { traerEventosEspn } from '@/lib/fuentesResultado'
 import { getLigaPartido } from '@/lib/liga'
 
 // Marcador en vivo (ESPN, sin llave). SOLO escribe columnas *_vivo / api_fixture_id /
@@ -48,24 +49,6 @@ function sinDatos(motivo: string) {
   return NextResponse.json({ ok: false, motivo, partidos: [] }, { status: 200 })
 }
 
-async function traerEventos(url: string): Promise<PartidoFuente[]> {
-  try {
-    const res = await fetch(url, {
-      next: { revalidate: 60 },
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; QuinielaMetro/1.0)', Accept: 'application/json' },
-      signal: AbortSignal.timeout(8000),
-    })
-    if (!res.ok) { console.warn('[api/live] ESPN http', res.status, url); return [] }
-    const data = await res.json()
-    const eventos: unknown = data?.events
-    if (!Array.isArray(eventos)) return []
-    return eventos.map(e => espnAPartido(e as EventoEspn)).filter((e): e is PartidoFuente => e !== null)
-  } catch {
-    console.warn('[api/live] ESPN falló', url)
-    return []
-  }
-}
-
 export async function GET() {
   try {
     const supabase = createClient(
@@ -107,7 +90,7 @@ export async function GET() {
         urls.add(`${ESPN_URL}/${slug}/scoreboard?dates=${d}`)
       }
     }
-    const resultados = await Promise.allSettled([...urls].slice(0, MAX_LLAMADAS).map(traerEventos))
+    const resultados = await Promise.allSettled([...urls].slice(0, MAX_LLAMADAS).map(u => traerEventosEspn(u, { revalidate: 60 })))
     const porId = new Map<number, PartidoFuente>()
     for (const x of resultados) {
       if (x.status === 'fulfilled') for (const e of x.value) porId.set(e.id, e)

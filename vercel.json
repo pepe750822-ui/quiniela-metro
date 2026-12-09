@@ -11,6 +11,10 @@
     {
       "path": "/api/cron/update-ligamx-standings",
       "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/registrar-resultados",
+      "schedule": "0 9 * * *"
     }
   ]
 }

@@ -33,6 +33,8 @@ export interface Partido {
   minuto_extra_vivo?: number | null;
   estado_vivo?: string | null;
   vivo_actualizado?: string | null;
+  auto_resultado?: string | null;
+  auto_nota?: string | null;
 }
 
 export interface Prediccion {
