@@ -8,7 +8,7 @@ import LigaLink from '@/components/LigaLink';
 import { Partido, Prediccion } from '@/types';
 import { marcadorVisible } from '@/lib/envivo';
 import { useMarcadorEnVivo } from '@/lib/useMarcadorEnVivo';
-import { TEMPORADA_ACTIVA, JORNADA_CHAMPIONS_LIGUILLA, tienePase } from '@/lib/utils';
+import { TEMPORADA_ACTIVA, JORNADA_CHAMPIONS_LIGUILLA, tienePase, getEtiquetaPick } from '@/lib/utils';
 
 interface ParticipanteVista {
   key: string;
@@ -280,7 +280,7 @@ export default function JornadaPage() {
                                   <span className="text-[9px] px-1.5 py-0.5 rounded-full max-w-[110px] truncate"
                                     title={pred.clasificado_pred ?? undefined}
                                     style={{ background: 'color-mix(in srgb, var(--br) 12%, transparent)', color: 'var(--br)' }}>
-                                    Pasa: {pred.clasificado_pred ?? '—'}
+                                    {getEtiquetaPick(partido)}: {pred.clasificado_pred ?? '—'}
                                   </span>
                                 )}
                               </div>

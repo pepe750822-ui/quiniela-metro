@@ -201,6 +201,14 @@ export const getDestinoPase = (p: PartidoPaseInfo): string =>
   p.grupo === 'FIFA' ? 'la siguiente ronda' : getFasePase(p.jornada);
 export const getPreguntaPase = (p: PartidoPaseInfo): string =>
   esFinalLigaMX(p) ? '¿Quién será el campeón?' : `¿Quién pasa a ${getDestinoPase(p)}?`;
+// Etiqueta corta junto al escudo elegido: "Campeón" en la final Liga MX, "Pasa" en los demás.
+export const getEtiquetaPick = (p: PartidoPaseInfo): string => (esFinalLigaMX(p) ? 'Campeón' : 'Pasa');
+// Texto para avisar qué falta elegir en una lista de partidos con pase.
+export const getFaltaElegir = (ps: PartidoPaseInfo[]): string => {
+  const hayFinal = ps.some(esFinalLigaMX);
+  const hayPase = ps.some(p => !esFinalLigaMX(p));
+  return hayFinal && hayPase ? 'quién pasa / el campeón' : hayFinal ? 'al campeón' : 'quién pasa';
+};
 export const getEtiquetaLiguilla = (jornada: number): string =>
   jornada >= 17 ? '🏆 Gran Final Liga MX' : jornada >= 16 ? '🏆 Semifinales Liguilla' : '🏆 Liguilla Cuartos';
 
