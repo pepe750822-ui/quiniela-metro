@@ -8,7 +8,7 @@ import LigaLink from '@/components/LigaLink';
 import { ChipPuntos } from '@/components/ui/Puntos';
 import { partidoBloqueado } from '@/lib/cierre';
 import { marcadorVisible } from '@/lib/envivo';
-import { formatearHoraCDMX, BANDERAS_EQUIPOS, TEMPORADA_ACTIVA, getBonoPase, esFinalLigaMX, getDestinoPase, tienePase } from '@/lib/utils';
+import { formatearHoraCDMX, BANDERAS_EQUIPOS, TEMPORADA_ACTIVA, getBonoPase, esFinalLigaMX, getDestinoPase, tienePase, getEtiquetaPick } from '@/lib/utils';
 
 interface Props {
   partido: Partido;
@@ -310,7 +310,7 @@ export default function PartidoCard({ partido, prediccion, participacionPagada, 
                   <Bandera emoji={BANDERAS_EQUIPOS[prediccion.clasificado_pred] ?? ''} nombre={prediccion.clasificado_pred} size="sm" />
                   {esLiguillaVuelta && (
                     <span className="text-[10px]" style={{ color: 'var(--mut)' }}>
-                      Pasa
+                      {getEtiquetaPick(partido)}
                     </span>
                   )}
                 </div>
@@ -321,7 +321,7 @@ export default function PartidoCard({ partido, prediccion, participacionPagada, 
             )}
           </div>
 
-          {/* Desglose Liguilla: pase a semifinales */}
+          {/* Desglose Liguilla: pase a la siguiente ronda o campeón (final) */}
           {fin && esLiguillaVuelta && prediccion && (
             <div
               className="rounded-xl px-3 py-2 flex items-center justify-between"

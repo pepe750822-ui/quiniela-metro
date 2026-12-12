@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
 import { Partido, Prediccion, DraftPrediccion, Pozo } from '@/types';
-import { getNombreJornada, getFechaKey, equiposE32, BANDERAS_EQUIPOS, getMontoJornada, TEMPORADA_ACTIVA, getNombreJornadaLigaMX, LOGOS_LIGAMX, JORNADA_CHAMPIONS_LIGUILLA, getFasePase, getEtiquetaLiguilla, tienePase } from '@/lib/utils';
+import { getNombreJornada, getFechaKey, equiposE32, BANDERAS_EQUIPOS, getMontoJornada, TEMPORADA_ACTIVA, getNombreJornadaLigaMX, LOGOS_LIGAMX, JORNADA_CHAMPIONS_LIGUILLA, getFasePase, getEtiquetaLiguilla, tienePase, getFaltaElegir } from '@/lib/utils';
 import { Bandera } from '@/components/Bandera';
 import { ModoCierre, partidoBloqueado, cargarModoCierre } from '@/lib/cierre';
 import PartidoCard from '@/components/PartidoCard';
@@ -694,7 +694,7 @@ export default function PrediccionesPage() {
     );
     if (faltanPasesPublicar.length > 0) {
       toast.error(
-        'Te falta elegir quién pasa en: ' +
+        `Te falta elegir ${getFaltaElegir(faltanPasesPublicar)} en: ` +
         faltanPasesPublicar.map(p => `${p.equipo_local} vs ${p.equipo_visitante}`).join(', ')
       );
       return;
@@ -1192,11 +1192,11 @@ export default function PrediccionesPage() {
           {(jornada !== 6 || TEMPORADA_ACTIVA === 'ligamx2026') && jornadaCompleta && !pasesCompletos && (
             <div className="pt-1">
               <p className="text-[11px] text-center font-semibold" style={{ color: 'var(--fl)' }}>
-                Te falta elegir quién pasa en: {detalleFaltanPases}
+                Te falta elegir {getFaltaElegir(faltanPases)} en: {detalleFaltanPases}
               </p>
               {publicado && (
                 <p className="text-[10px] text-center mt-1" style={{ color: 'var(--text-secondary)' }}>
-                  Tu quiniela ya está publicada; completa el pase en esos partidos.
+                  Tu quiniela ya está publicada; completa tu elección en esos partidos.
                 </p>
               )}
             </div>
@@ -1674,7 +1674,7 @@ export default function PrediccionesPage() {
           {/* ── Botón publicar bottom ── */}
           {(jornada !== 6 || TEMPORADA_ACTIVA === 'ligamx2026') && jornadaCompleta && !pasesCompletos && (
             <p className="text-[11px] text-center font-semibold mt-2" style={{ color: 'var(--fl)' }}>
-              Te falta elegir quién pasa en: {detalleFaltanPases}
+              Te falta elegir {getFaltaElegir(faltanPases)} en: {detalleFaltanPases}
             </p>
           )}
 
