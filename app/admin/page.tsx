@@ -3,6 +3,7 @@ import Encabezado from '@/components/ui/Encabezado';
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { Partido, Jugador, Pozo, Participacion } from '@/types';
 import { emailCorto, mostrarNombre, getNombreJornada, getNombreJornadaLigaMX, getMontoJornada, BANDERAS_EQUIPOS, TEMPORADA_ACTIVA, JORNADA_CHAMPIONS_LIGUILLA, getBonoPase, getPreguntaPase, tienePase } from '@/lib/utils';
@@ -1415,6 +1416,15 @@ export default function AdminPage() {
       style={{ paddingTop: 'max(20px, calc(env(safe-area-inset-top) + 12px))' }}>
 
       <Encabezado titulo="Panel admin" volver="/perfil" subtitulo="Resultados, pagos y pozos" />
+
+      <Link
+        href="/admin/nfl"
+        className="flex items-center justify-between rounded-[14px] px-4 py-3 mb-3"
+        style={{ background: 'var(--brS)', color: 'var(--ink)' }}
+      >
+        <span className="text-[13px] font-bold">🏈 NFL Playoffs — Admin</span>
+        <span className="text-[18px]" aria-hidden="true">›</span>
+      </Link>
 
       {/* ── BARRA SUPERIOR ── */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
