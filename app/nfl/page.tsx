@@ -7,6 +7,7 @@ import Encabezado from '@/components/ui/Encabezado';
 import { supabase } from '@/lib/supabase';
 import { formatearFechaCDMX } from '@/lib/utils';
 import {
+  NFL_BONO_CAMPEON,
   NFL_CUOTA,
   NFL_EQUIPOS,
   NFL_JORNADA,
@@ -496,7 +497,7 @@ export default function NflPage() {
         return;
       }
       await cargar();
-      toast.success(`Campeón guardado: ${campeonPick} (+3 si acierta)`);
+      toast.success(`Campeón guardado: ${campeonPick} (+${NFL_BONO_CAMPEON} si acierta)`);
     } finally {
       setGuardandoCampeon(false);
     }
@@ -645,7 +646,7 @@ export default function NflPage() {
         <div className="rounded-[12px] p-3 mt-2 text-[12px] leading-snug" style={{ background: 'var(--sf)', border: '1px solid var(--ln)', color: 'var(--text-secondary)' }}>
           <p>⚡ <strong style={{ color: 'var(--ink)' }}>Tiempo extra:</strong> {NFL_NOTA_TIEMPO_EXTRA}</p>
           <p className="mt-1.5">
-            🏆 Ganador y rango son <strong style={{ color: 'var(--ink)' }}>dos aciertos independientes</strong>: máximo 2 puntos por partido, más 3 si aciertas al campeón.
+            🏆 Ganador y rango son <strong style={{ color: 'var(--ink)' }}>dos aciertos independientes</strong>: máximo 2 puntos por partido, más {NFL_BONO_CAMPEON} si aciertas al campeón. Máximo total: {NFL_TOTAL_PARTIDOS * 2 + NFL_BONO_CAMPEON} puntos.
           </p>
         </div>
       </section>
@@ -656,11 +657,11 @@ export default function NflPage() {
           <div>
             <h2 className="font-bold text-[15px]" style={{ color: 'var(--ink)' }}>Campeón del Super Bowl</h2>
             <p className="text-[12px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-              Un solo pick antes del primer partido del playoff. Vale +3.
+              ⚠️ Elígelo antes de que empiecen los playoffs (sáb 16 de enero). Después ya no se puede cambiar. Vale +{NFL_BONO_CAMPEON}.
             </p>
           </div>
           <span className="rounded-full px-2 py-1 text-[10px] font-bold shrink-0" style={{ background: 'var(--brS)', color: 'var(--br)' }}>
-            +3
+            +{NFL_BONO_CAMPEON}
           </span>
         </div>
 

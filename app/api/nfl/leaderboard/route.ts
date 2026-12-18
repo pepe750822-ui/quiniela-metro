@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
-import { NFL_JORNADA, NFL_TEMPORADA, getRangoDiferencia } from '@/lib/nfl';
+import { NFL_BONO_CAMPEON, NFL_JORNADA, NFL_TEMPORADA, getRangoDiferencia } from '@/lib/nfl';
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -103,7 +103,7 @@ export async function GET() {
 
   const lideres = ((participaciones ?? []) as { user_id: string; pagado: boolean }[]).map(p => {
     const pick = pickPorUsuario.get(p.user_id) ?? null;
-    const bonusCampeon = campeon && pick === campeon ? 3 : 0;
+    const bonusCampeon = campeon && pick === campeon ? NFL_BONO_CAMPEON : 0;
     const jugador = jugMap.get(p.user_id);
     return {
       user_id: p.user_id,
