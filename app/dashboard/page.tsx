@@ -9,7 +9,7 @@ import DesempateTabla from '@/components/DesempateTabla';
 import { JORNADA_DESEMPATE, cargarDesempateJ11, DESEMPATE_POZO_J11, cargarDesempatePozoJ11, DesempateRow } from '@/lib/desempate';
 import { getNombreJornada, getMontoJornada, TEMPORADA_ACTIVA, getNombreJornadaLigaMX, JORNADA_CHAMPIONS_LIGUILLA } from '@/lib/utils';
 import { cargarJornadaActual } from '@/lib/jornadaActual';
-import { NFL_CUOTA, NFL_MODO_PREVIEW, NFL_TOTAL_PARTIDOS } from '@/lib/nfl';
+import { NFL_CUOTA, NFL_JORNADA, NFL_MODO_PREVIEW, NFL_TEMPORADA, NFL_TOTAL_PARTIDOS } from '@/lib/nfl';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { BoletoFrente, BoletoReverso } from '@/components/ui/BoletoMetro';
@@ -129,6 +129,7 @@ export default function DashboardPage() {
   const [userId, setUserId]                     = useState<string | undefined>();
   const [loading, setLoading]                   = useState(true);
   const [pozos, setPozos]                       = useState<Pozo[]>([]);
+  const [pozoNfl, setPozoNfl]                   = useState<Pozo | null>(null);
   const [pendienteIds, setPendienteIds]         = useState<string[]>([]);
   const [pagadosIds, setPagadosIds]             = useState<string[]>([]);
   const [jornadaSeleccionada, setJornadaSeleccionada] = useState<number | 'general' | 'lc_total'>(
@@ -697,6 +698,14 @@ export default function DashboardPage() {
           : p);
       }
       setPozos(lista);
+
+      const { data: nfl } = await supabase
+        .from('quiniela_pozo')
+        .select('*')
+        .eq('temporada', NFL_TEMPORADA)
+        .eq('jornada', NFL_JORNADA)
+        .maybeSingle();
+      setPozoNfl((nfl as Pozo | null) ?? null);
     })();
 
     supabase
@@ -802,6 +811,15 @@ export default function DashboardPage() {
   const mostrarPozo = (p: Pozo) =>
     p.participantes > 0 || (p.jornada === jornadaMasReciente && p.estado === 'abierto');
   const pozosVisibles = pozosCompletos.filter(mostrarPozo);
+
+  // En la tarjeta de pozos solo van los abiertos y el último que terminó;
+  // los pozos cerrados más viejos se ocultan (su ranking sigue en el selector).
+  const pozosTerminados = pozosVisibles.filter(p => p.estado !== 'abierto');
+  const ultimoTerminado = pozosTerminados.length
+    ? pozosTerminados.reduce((a, b) => (b.jornada > a.jornada ? b : a))
+    : null;
+  const pozosEnPantalla = pozosVisibles.filter(p => p.estado === 'abierto' || p === ultimoTerminado);
+  const mostrarPozoNfl = !NFL_MODO_PREVIEW && pozoNfl?.estado === 'abierto';
 
   const jornadasDisponibles = TEMPORADA_ACTIVA === 'ligamx2026'
     ? [...new Set(pozosVisibles.map(p => p.jornada))]
@@ -960,12 +978,33 @@ export default function DashboardPage() {
       )}
 
       {/* Pozos por jornada */}
-      {pozosVisibles.length > 0 && (
+      {(pozosEnPantalla.length > 0 || mostrarPozoNfl) && (
         <motion.div className="space-y-3" initial="hidden" animate="visible" variants={staggerContainer}>
           <p className="senal" style={{ color: 'var(--mut)' }}>
             Pozos acumulados
           </p>
-          {pozosVisibles.map(pozo => (
+          {mostrarPozoNfl && pozoNfl && (
+            <motion.div variants={cardVariants} whileTap={{ scale: 0.99 }}>
+              <BoletoFrente
+                folio={String(pozoNfl.total_mxn).padStart(6, '0')}
+                clave="RC-NFL"
+                titulo="NFL"
+                sup="POZO"
+                inf="2027"
+                valor={`$${pozoNfl.total_mxn}`}
+                pie={`${pozoNfl.participantes} pagado${pozoNfl.participantes !== 1 ? 's' : ''} · Entrada $${NFL_CUOTA}`}
+                chip={
+                  <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-1 rounded-[6px]"
+                    style={{ background: '#5B2A12', color: '#F7EFE2' }}>
+                    🏈 NFL PLAYOFFS
+                  </span>
+                }
+                href="/nfl"
+                accion="Inscribirme y pronosticar"
+              />
+            </motion.div>
+          )}
+          {pozosEnPantalla.map(pozo => (
             <PozoCard key={pozo.id} pozo={pozo} id={pozo.jornada === pozoDestino ? 'pozo-destino' : undefined} />
           ))}
         </motion.div>
