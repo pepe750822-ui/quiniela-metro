@@ -9,6 +9,7 @@ import DesempateTabla from '@/components/DesempateTabla';
 import { JORNADA_DESEMPATE, cargarDesempateJ11, DESEMPATE_POZO_J11, cargarDesempatePozoJ11, DesempateRow } from '@/lib/desempate';
 import { getNombreJornada, getMontoJornada, TEMPORADA_ACTIVA, getNombreJornadaLigaMX, JORNADA_CHAMPIONS_LIGUILLA } from '@/lib/utils';
 import { cargarJornadaActual } from '@/lib/jornadaActual';
+import { NFL_CUOTA, NFL_TOTAL_PARTIDOS } from '@/lib/nfl';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { BoletoFrente, BoletoReverso } from '@/components/ui/BoletoMetro';
@@ -856,6 +857,36 @@ export default function DashboardPage() {
         'Exacto vale 3 puntos y atinarle al ganador o empate vale 1.',
         'Solo cuentan los boletos pagados. ¡No te quedes en el andén!',
       ]} />
+
+      {/* NFL Playoffs — vista previa */}
+      <Link
+        href="/nfl"
+        className="block rounded-2xl px-4 py-3"
+        style={{
+          background: 'var(--bg-card)',
+          border: '1px solid var(--border)',
+          animation: 'fadeInUp 0.5s ease-out 0.15s both',
+        }}
+      >
+        <div className="flex items-center gap-3">
+          <span
+            className="flex items-center justify-center rounded-[12px] shrink-0 text-2xl"
+            style={{ width: 44, height: 44, background: 'var(--brS)' }}
+            aria-hidden="true"
+          >
+            🏈
+          </span>
+          <div className="flex-1 min-w-0">
+            <p className="font-bold text-[16px] leading-tight" style={{ color: 'var(--ink)' }}>
+              NFL Playoffs
+            </p>
+            <p className="text-[12px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+              {NFL_TOTAL_PARTIDOS} partidos · Cuota ${NFL_CUOTA} · Vista previa
+            </p>
+          </div>
+          <span style={{ color: 'var(--mut)', fontSize: 20 }} aria-hidden="true">›</span>
+        </div>
+      </Link>
 
       {/* Countdown */}
       {TEMPORADA_ACTIVA !== 'ligamx2026' && (
