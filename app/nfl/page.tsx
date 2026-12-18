@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Encabezado from '@/components/ui/Encabezado';
 import {
   NFL_CUOTA,
+  NFL_NOTA_POZO,
   NFL_NOTA_TIEMPO_EXTRA,
   NFL_NOTA_VISTA_PREVIA,
   NFL_REGLAS,
@@ -62,6 +63,9 @@ export default function NflPage() {
             </p>
             <p className="text-[12px] mt-1 opacity-80">
               Wild Card · Divisional · Finales de Conferencia · Super Bowl LXI
+            </p>
+            <p className="text-[11px] mt-1 opacity-75">
+              💰 Pozo: {NFL_NOTA_POZO}
             </p>
           </div>
           <span

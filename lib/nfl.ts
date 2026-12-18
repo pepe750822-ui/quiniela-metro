@@ -37,4 +37,7 @@ export const NFL_NOTA_TIEMPO_EXTRA =
   'cuenta para el marcador final. El ganador y el rango se calculan con ese resultado.';
 
 export const NFL_NOTA_VISTA_PREVIA =
-  'Los pronósticos y el pozo se abrirán cuando se publiquen los equipos. Esta vista previa no recibe pronósticos ni pagos.';
+  'Los pronósticos se abrirán cuando se publiquen los equipos. Esta vista previa no recibe pronósticos ni pagos.';
+
+export const NFL_NOTA_POZO =
+  'lo que se junte con las entradas de $100 por jugador.';
