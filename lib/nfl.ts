@@ -11,7 +11,7 @@ export const NFL_CUOTA = 100;
 
 // Bandera de revisión: la rama se despliega primero como preview. Cuando Jose
 // apruebe, se pone en false y se promueve a producción.
-export const NFL_MODO_PREVIEW = true;
+export const NFL_MODO_PREVIEW = false;
 
 export type NflRondaId = 'WC' | 'DIV' | 'CONF' | 'SB';
 

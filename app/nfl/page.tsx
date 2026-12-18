@@ -521,14 +521,14 @@ export default function NflPage() {
         estacion="NFL"
         volver="/dashboard"
         subtitulo="Temporada 2026-27"
-        derecha={
+        derecha={NFL_MODO_PREVIEW ? (
           <span
             className="rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wider shrink-0"
             style={{ background: 'var(--brS)', color: 'var(--br)' }}
           >
             Vista previa
           </span>
-        }
+        ) : undefined}
       />
 
       {NFL_MODO_PREVIEW && (

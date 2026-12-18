@@ -9,7 +9,7 @@ import DesempateTabla from '@/components/DesempateTabla';
 import { JORNADA_DESEMPATE, cargarDesempateJ11, DESEMPATE_POZO_J11, cargarDesempatePozoJ11, DesempateRow } from '@/lib/desempate';
 import { getNombreJornada, getMontoJornada, TEMPORADA_ACTIVA, getNombreJornadaLigaMX, JORNADA_CHAMPIONS_LIGUILLA } from '@/lib/utils';
 import { cargarJornadaActual } from '@/lib/jornadaActual';
-import { NFL_CUOTA, NFL_TOTAL_PARTIDOS } from '@/lib/nfl';
+import { NFL_CUOTA, NFL_MODO_PREVIEW, NFL_TOTAL_PARTIDOS } from '@/lib/nfl';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { BoletoFrente, BoletoReverso } from '@/components/ui/BoletoMetro';
@@ -881,7 +881,7 @@ export default function DashboardPage() {
               NFL Playoffs
             </p>
             <p className="text-[12px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-              {NFL_TOTAL_PARTIDOS} partidos · Cuota ${NFL_CUOTA} · Vista previa
+              {NFL_TOTAL_PARTIDOS} partidos · Cuota ${NFL_CUOTA} · {NFL_MODO_PREVIEW ? 'Vista previa' : 'Inscripciones abiertas'}
             </p>
           </div>
           <span style={{ color: 'var(--mut)', fontSize: 20 }} aria-hidden="true">›</span>
