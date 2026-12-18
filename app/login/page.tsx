@@ -104,9 +104,8 @@ export default function LoginPage() {
           id: data.user.id,
           nombre: data.user.user_metadata?.full_name || email.split('@')[0],
           email: data.user.email!,
-          rol: 'jugador',
           last_seen: new Date().toISOString(),
-        }, { onConflict: 'id', ignoreDuplicates: false });
+        }, { onConflict: 'id', ignoreDuplicates: true });
         router.push('/');
       }
     } else {
@@ -126,9 +125,8 @@ export default function LoginPage() {
           id: data.user.id,
           nombre: email.split('@')[0],
           email: data.user.email!,
-          rol: 'jugador',
           last_seen: new Date().toISOString(),
-        }, { onConflict: 'id', ignoreDuplicates: false });
+        }, { onConflict: 'id', ignoreDuplicates: true });
         router.push('/');
       }
     }

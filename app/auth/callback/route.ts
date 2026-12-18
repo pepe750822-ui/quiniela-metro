@@ -49,9 +49,8 @@ export async function GET(request: Request) {
           nombre: data.user.user_metadata?.full_name || 
                   data.user.email?.split('@')[0] || 'Jugador',
           email: data.user.email!,
-          rol: 'jugador',
           last_seen: new Date().toISOString()
-        }, { onConflict: 'id', ignoreDuplicates: false })
+        }, { onConflict: 'id', ignoreDuplicates: true })
       
       return NextResponse.redirect(new URL('/', requestUrl.origin))
     }
@@ -70,9 +69,8 @@ export async function GET(request: Request) {
           nombre: data.user.user_metadata?.full_name || 
                   data.user.email?.split('@')[0] || 'Jugador',
           email: data.user.email!,
-          rol: 'jugador',
           last_seen: new Date().toISOString()
-        }, { onConflict: 'id', ignoreDuplicates: false })
+        }, { onConflict: 'id', ignoreDuplicates: true })
     }
   }
 
