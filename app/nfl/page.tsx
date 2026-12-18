@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import Encabezado from '@/components/ui/Encabezado';
+import Metrin, { MetrinFigura } from '@/components/ui/Metrin';
 import { supabase } from '@/lib/supabase';
 import { formatearFechaCDMX } from '@/lib/utils';
 import {
@@ -567,6 +568,12 @@ export default function NflPage() {
         )}
       </section>
 
+      <Metrin accion="ovoide" consejos={[
+        'Ganador y rango son dos aciertos aparte: puedes sacar 2 puntos por partido.',
+        `Elige a tu campeón del Super Bowl antes del 16 de enero: vale +${NFL_BONO_CAMPEON}.`,
+        'Cada partido se abre cuando ya se sabe quién juega. ¡Revisa cada ronda!',
+      ]} />
+
       {/* Inscripción / pago */}
       <section className="rounded-[16px] p-4" style={{ background: 'var(--sf)', border: '1px solid var(--ln)' }}>
         <div className="flex items-start justify-between gap-2">
@@ -654,7 +661,8 @@ export default function NflPage() {
       {/* Campeón */}
       <section className="rounded-[16px] p-4" style={{ background: 'var(--sf)', border: '1px solid var(--ln)' }}>
         <div className="flex items-start justify-between gap-2">
-          <div>
+          <MetrinFigura accion="anillo" size={44} />
+          <div className="flex-1 min-w-0 ml-1">
             <h2 className="font-bold text-[15px]" style={{ color: 'var(--ink)' }}>Campeón del Super Bowl</h2>
             <p className="text-[12px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
               ⚠️ Elígelo antes de que empiecen los playoffs (sáb 16 de enero). Después ya no se puede cambiar. Vale +{NFL_BONO_CAMPEON}.
