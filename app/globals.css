@@ -210,6 +210,27 @@
 }
 .metrin-toque { animation: metrinToque 1.8s infinite; transform-origin: 50% 50%; }
 
+/* NFL: lanza un pase en espiral con el balón de americano */
+@keyframes metrinLanza { 0%,60%,100% { transform: none; } 8% { transform: rotate(5deg) translateX(2px); } 14% { transform: rotate(-7deg) translateX(-2px); } 24% { transform: none; } }
+.metrin-lanza { animation: metrinLanza 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes metrinPase {
+  0%,8% { transform: translate(0,0) rotate(-10deg); opacity: 1; }
+  14% { transform: translate(2px,-6px) rotate(-30deg); animation-timing-function: cubic-bezier(.2,.7,.4,1); }
+  30% { transform: translate(34px,-40px) rotate(-8deg); animation-timing-function: cubic-bezier(.5,0,.8,.4); }
+  40% { transform: translate(60px,-36px) rotate(8deg); opacity: 1; }
+  46% { transform: translate(76px,-30px) rotate(18deg); opacity: 0; }
+  47% { transform: translate(0,10px) rotate(-10deg); opacity: 0; }
+  60%,100% { transform: translate(0,0) rotate(-10deg); opacity: 1; }
+}
+.metrin-pase { animation: metrinPase 2.6s infinite; transform-origin: 50% 50%; }
+@keyframes metrinEspiral { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(-1); } }
+.metrin-espiral { animation: metrinEspiral .25s linear infinite; transform-origin: 12px 8px; }
+/* NFL campeón: presume el anillo */
+@keyframes metrinAnillo { 0%,40%,100% { transform: none; filter: none; } 12% { transform: translateY(-7px) rotate(-8deg) scale(1.12); filter: drop-shadow(0 0 4px #F2B632); } 24% { transform: translateY(-3px) rotate(6deg); } }
+.metrin-anillo { animation: metrinAnillo 3s ease-in-out infinite; }
+@keyframes metrinDestello { 0%,8%,30%,100% { opacity: 0; transform: scale(.3); } 16% { opacity: 1; transform: scale(1.2) rotate(45deg); } }
+.metrin-destello { animation: metrinDestello 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
