@@ -8,6 +8,7 @@
 export const NFL_TEMPORADA = 'nfl2026';
 export const NFL_JORNADA = 100;
 export const NFL_CUOTA = 100;
+export const NFL_BONO_CAMPEON = 5;
 
 // Bandera de revisión: la rama se despliega primero como preview. Cuando Jose
 // apruebe, se pone en false y se promueve a producción.
@@ -68,7 +69,7 @@ export const NFL_EQUIPOS = [
 export const NFL_REGLAS = [
   { puntos: '+1', titulo: 'Ganador',  detalle: 'Quién gana el partido.' },
   { puntos: '+1', titulo: 'Rango',    detalle: 'Diferencia: 1-7, 8-14 o 15+.' },
-  { puntos: '+3', titulo: 'Campeón',  detalle: 'Un pick antes del playoff.' },
+  { puntos: `+${NFL_BONO_CAMPEON}`, titulo: 'Campeón',  detalle: 'Elígelo antes de que empiecen los playoffs.' },
 ] as const;
 
 export const NFL_NOTA_TIEMPO_EXTRA =
