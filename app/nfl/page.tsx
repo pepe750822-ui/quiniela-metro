@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import Encabezado from '@/components/ui/Encabezado';
 import NflClasificados from '@/components/NflClasificados';
+import NflVideoMetrin from '@/components/NflVideoMetrin';
 import { supabase } from '@/lib/supabase';
 import { formatearFechaCDMX } from '@/lib/utils';
 import {
@@ -652,6 +653,8 @@ export default function NflPage() {
           <p className="text-[10px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>13 partidos · llaves</p>
         </Link>
       </div>
+
+      <NflVideoMetrin />
 
       {/* Reglas */}
       <section aria-labelledby="nfl-como-se-puntua">
