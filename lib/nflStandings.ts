@@ -182,7 +182,7 @@ export function parseEspnStandings(json: unknown): NflStandingsData {
           ? (clinchDivisionDate || clincher?.displayValue === 'z'
               ? 'Campeón de división'
               : 'Clasificado a playoffs')
-          : eliminado ? 'Eliminado' : null,
+          : eliminado ? 'Eliminado' : 'En la pelea',
         clinchPlayoffDate,
         clinchDivisionDate,
         winPct: numero(entry, 'winPercent'),

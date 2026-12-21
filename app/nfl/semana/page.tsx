@@ -26,8 +26,18 @@ const labelDia = (iso: string) => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-function EstadoPartido({ partido }: { partido: NflPartidoSemana }) {
+function EstadoPartido({ partido, fresco }: { partido: NflPartidoSemana; fresco: boolean }) {
   if (partido.estado === 'in') {
+    if (!fresco) {
+      return (
+        <span
+          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold"
+          style={{ background: 'var(--rs)', color: '#2B1D00' }}
+        >
+          ÚLTIMO MARCADOR
+        </span>
+      );
+    }
     return (
       <span
         className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold"
@@ -55,16 +65,17 @@ function EstadoPartido({ partido }: { partido: NflPartidoSemana }) {
 }
 
 function TarjetaPartido({
-  partido, favoritos, onToggleFavorito,
+  partido, favoritos, onToggleFavorito, fresco,
 }: {
   partido: NflPartidoSemana;
   favoritos: string[];
   onToggleFavorito: (abreviatura: string) => void;
+  fresco: boolean;
 }) {
   const favorito = favoritos.includes(partido.local.abreviatura)
     || favoritos.includes(partido.visitante.abreviatura);
   const equipos = [partido.local, partido.visitante];
-  const enVivo = partido.estado === 'in';
+  const enVivo = partido.estado === 'in' && fresco;
 
   return (
     <div
@@ -76,7 +87,7 @@ function TarjetaPartido({
       }}
     >
       <div className="flex items-center justify-between gap-2 mb-2">
-        <EstadoPartido partido={partido} />
+        <EstadoPartido partido={partido} fresco={fresco} />
         <span className="text-[9px] flex items-center gap-1" style={{ color: 'var(--mut)' }}>
           {enVivo && (
             <span>
@@ -139,17 +150,26 @@ export default function SemanaNflPage() {
   const [error, setError] = useState<string | null>(null);
   const [refrescando, setRefrescando] = useState(false);
   const [soloFavoritos, setSoloFavoritos] = useState(false);
+  const [semanaActual, setSemanaActual] = useState<number | null>(null);
+  const [semanaSel, setSemanaSel] = useState<number | null>(null);
+  const [ahora, setAhora] = useState(() => Date.now());
   const { favoritos, toggleFavorito, listo } = useNflFavoritos();
 
-  const cargar = useCallback(async () => {
+  const cargar = useCallback(async (semana?: number) => {
     setError(null);
     try {
-      const res = await fetch('/api/nfl/scoreboard', { cache: 'no-store' });
+      const url = semana != null ? `/api/nfl/scoreboard?week=${semana}` : '/api/nfl/scoreboard';
+      const res = await fetch(url, { cache: 'no-store' });
       const json = (await res.json()) as NflSemanaRespuesta;
       if (!res.ok || !json.ok) {
         throw new Error(json.error ?? 'No se pudo cargar la semana');
       }
       setData(json);
+      if (semana == null) {
+        // La carga inicial nos dice cuál es la semana actual de ESPN.
+        setSemanaActual(prev => prev ?? json.semana);
+        setSemanaSel(prev => prev ?? (json.semana < 18 ? json.semana + 1 : json.semana));
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo cargar la semana');
     } finally {
@@ -158,14 +178,25 @@ export default function SemanaNflPage() {
   }, []);
 
   useEffect(() => {
-    cargar();
-    const id = window.setInterval(() => { cargar(); }, 30000);
+    if (semanaSel == null) {
+      cargar();
+      return;
+    }
+    cargar(semanaSel);
+    const id = window.setInterval(() => { cargar(semanaSel); }, 30000);
     return () => window.clearInterval(id);
-  }, [cargar]);
+  }, [semanaSel, cargar]);
+
+  // Aunque falle la red o el navegador duerma la pestaña, a los 2 minutos
+  // dejamos de mostrar "EN VIVO" y pasamos a "ÚLTIMO MARCADOR".
+  useEffect(() => {
+    const id = window.setInterval(() => setAhora(Date.now()), 15000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const refrescar = async () => {
     setRefrescando(true);
-    await cargar();
+    await cargar(semanaSel ?? undefined);
     setRefrescando(false);
   };
 
@@ -191,6 +222,12 @@ export default function SemanaNflPage() {
     }));
   }, [partidosVisibles]);
 
+  const edadMs = data ? ahora - new Date(data.actualizado).getTime() : Infinity;
+  const datosFrescos = Boolean(data) && !error && edadMs < 2 * 60 * 1000;
+  const semanas = semanaActual != null
+    ? [semanaActual - 1, semanaActual, semanaActual + 1].filter(w => w >= 1 && w <= 18)
+    : [];
+
   return (
     <main
       className="max-w-lg mx-auto px-4 pb-24 space-y-4"
@@ -210,6 +247,44 @@ export default function SemanaNflPage() {
         >
           <strong>Vista previa.</strong> Calendario y marcadores en vivo desde ESPN. Se actualiza cada 30 segundos.
           Aún no está en producción.
+        </div>
+      )}
+
+      {error && data && (
+        <div
+          className="rounded-[14px] p-3 text-[12px] font-semibold leading-snug"
+          style={{ background: 'var(--flS)', color: 'var(--fl)' }}
+        >
+          No se pudo actualizar. Mostrando los últimos datos del{' '}
+          {new Date(data.actualizado).toLocaleString('es-MX', {
+            timeZone: 'America/Mexico_City', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+          })} — desactualizados.
+        </div>
+      )}
+
+      {semanas.length > 0 && (
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Semana NFL">
+          {semanas.map(w => {
+            const activo = semanaSel === w;
+            const etiqueta = w < (semanaActual ?? w) ? 'anterior' : w === semanaActual ? 'actual' : 'siguiente';
+            return (
+              <button
+                key={w}
+                type="button"
+                role="tab"
+                aria-selected={activo}
+                onClick={() => setSemanaSel(w)}
+                className="h-8 px-3 rounded-full text-[11px] font-bold"
+                style={{
+                  background: activo ? 'var(--br)' : 'var(--bg-card)',
+                  color: activo ? 'var(--brI)' : 'var(--ink)',
+                  border: `1px solid ${activo ? 'transparent' : 'var(--border)'}`,
+                }}
+              >
+                Semana {w} · {etiqueta}
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -243,7 +318,7 @@ export default function SemanaNflPage() {
       </div>
 
       <p className="text-[10px]" style={{ color: 'var(--mut)' }}>
-        Toca la ☆ de un equipo para seguirlo. En esta vista previa se guarda en este dispositivo.
+        Toca la ☆ de un equipo para seguirlo. Si tienes sesión, se guarda en tu cuenta; si no, en este dispositivo.
       </p>
 
       {cargando && !data ? (
@@ -293,6 +368,7 @@ export default function SemanaNflPage() {
                       partido={partido}
                       favoritos={favoritos}
                       onToggleFavorito={toggleFavorito}
+                      fresco={datosFrescos}
                     />
                   ))}
                 </div>

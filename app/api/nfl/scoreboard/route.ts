@@ -3,9 +3,15 @@ import { NFL_SCOREBOARD_URL, parseEspnScoreboard } from '@/lib/nflSchedule';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const res = await fetch(NFL_SCOREBOARD_URL, {
+    const { searchParams } = new URL(request.url);
+    const weekParam = searchParams.get('week');
+    const weekNum = weekParam && /^\d+$/.test(weekParam) ? Number(weekParam) : null;
+    const week = weekNum != null && weekNum >= 1 && weekNum <= 25 ? weekNum : null;
+    const url = week != null ? `${NFL_SCOREBOARD_URL}?week=${week}` : NFL_SCOREBOARD_URL;
+
+    const res = await fetch(url, {
       cache: 'no-store',
       headers: { 'User-Agent': 'QuinielaMetro/1.0 (NFL scoreboard)' },
     });

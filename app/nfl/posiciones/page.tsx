@@ -32,6 +32,7 @@ function ClasificadoCard({ equipo }: { equipo: NflStandingEquipo }) {
         <div className="min-w-0">
           <p className="text-[12px] font-bold truncate" style={{ color: 'var(--ink)' }}>
             {equipo.nombreCorto}
+            {equipo.clasificado && <span style={{ color: 'var(--ex)' }}> *</span>}
           </p>
           <p className="text-[10px]" style={{ color: 'var(--mut)' }}>
             {equipo.conferencia} #{equipo.posicion} · {equipo.record}
@@ -84,6 +85,7 @@ function FilaEquipo({
         <div className="min-w-0">
           <p className="text-[12px] font-bold truncate" style={{ color: 'var(--ink)' }}>
             {equipo.nombre}
+            {equipo.clasificado && <span style={{ color: 'var(--ex)' }}> *</span>}
           </p>
           <p className="text-[9px] truncate" style={{ color: 'var(--mut)' }}>
             {segunda}
@@ -239,6 +241,16 @@ export default function PosicionesNflPage() {
         </div>
       )}
 
+      {error && data && (
+        <div
+          className="rounded-[14px] p-3 text-[12px] font-semibold leading-snug"
+          style={{ background: 'var(--flS)', color: 'var(--fl)' }}
+        >
+          No se pudo actualizar la tabla. Mostrando la última actualización del{' '}
+          {formatoActualizado(data.actualizado)} — datos desactualizados.
+        </div>
+      )}
+
       {cargando && !data ? (
         <p className="text-center py-12 text-[12px]" style={{ color: 'var(--text-secondary)' }}>
           Cargando posiciones NFL…
@@ -290,6 +302,23 @@ export default function PosicionesNflPage() {
             )}
           </section>
 
+          <details
+            className="rounded-[14px] p-3"
+            style={{ background: 'var(--sf)', border: '1px solid var(--ln)' }}
+          >
+            <summary className="cursor-pointer text-[12px] font-bold" style={{ color: 'var(--ink)' }}>
+              ¿Qué significa clasificado, comodín, sembrado y descanso?
+            </summary>
+            <ul className="mt-2 space-y-1 text-[11px] leading-snug" style={{ color: 'var(--text-secondary)' }}>
+              <li><strong style={{ color: 'var(--ink)' }}>Clasificado (*):</strong> ya tiene su lugar asegurado en los playoffs.</li>
+              <li><strong style={{ color: 'var(--ink)' }}>En la pelea:</strong> sigue vivo, pero todavía no tiene lugar asegurado.</li>
+              <li><strong style={{ color: 'var(--ink)' }}>Eliminado:</strong> ya no puede clasificar esta temporada.</li>
+              <li><strong style={{ color: 'var(--ink)' }}>Comodín:</strong> entra a playoffs sin ganar su división; hay 3 por conferencia (posiciones 5, 6 y 7).</li>
+              <li><strong style={{ color: 'var(--ink)' }}>Sembrado:</strong> número de posición dentro de la conferencia; 1 es el mejor.</li>
+              <li><strong style={{ color: 'var(--ink)' }}>Descanso (bye):</strong> el sembrado 1 no juega la primera ronda y pasa directo a la Divisional.</li>
+            </ul>
+          </details>
+
           <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Vista de posiciones NFL">
             {([
               ['divisional', 'Divisional'],
@@ -332,7 +361,7 @@ export default function PosicionesNflPage() {
           </div>
 
           <p className="text-[10px]" style={{ color: 'var(--mut)' }}>
-            Toca la ☆ de un equipo para seguirlo. En esta vista previa se guarda en este dispositivo.
+            Toca la ☆ de un equipo para seguirlo. Si tienes sesión, se guarda en tu cuenta; si no, en este dispositivo.
           </p>
 
           {vista === 'divisional' && data.divisiones.map(division => (

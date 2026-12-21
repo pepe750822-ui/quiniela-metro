@@ -12,7 +12,7 @@ import {
   NFL_TOTAL_PARTIDOS,
   type NflRonda,
 } from '@/lib/nfl';
-import { NFL_STANDINGS_PREVIEW } from '@/lib/nflStandings';
+import { NFL_STANDINGS_PREVIEW, type NflConferencia, type NflStandingsRespuesta } from '@/lib/nflStandings';
 
 interface PartidoCuadro {
   id: string;
@@ -34,11 +34,96 @@ const nombrePartido = (ronda: NflRonda, indice: number) => {
   return `Juego ${indice + 1}`;
 };
 
+function BracketProvisional({
+  conferencias, actualizado,
+}: {
+  conferencias: NflConferencia[];
+  actualizado: string | null;
+}) {
+  return (
+    <section
+      className="rounded-[16px] p-4"
+      style={{ background: 'var(--sf)', border: '1px solid var(--ln)' }}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h2 className="font-display" style={{ fontSize: 24, lineHeight: 1, color: 'var(--ink)' }}>
+            Cuadro provisional
+          </h2>
+          <p className="text-[10px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+            Si hoy terminara la temporada
+          </p>
+        </div>
+        <span
+          className="rounded-full px-2 py-1 text-[9px] font-bold shrink-0"
+          style={{ background: 'var(--rs)', color: '#2B1D00' }}
+        >
+          PROVISIONAL
+        </span>
+      </div>
+
+      {conferencias.map(conf => {
+        const seeds = conf.equipos.slice(0, 7);
+        const porSeed = (n: number) => seeds.find(e => e.posicion === n);
+        const bye = porSeed(1);
+        const cruces: [number, number][] = [[2, 7], [3, 6], [4, 5]];
+        return (
+          <div key={conf.id} className="mt-3">
+            <h3 className="font-display" style={{ fontSize: 20, lineHeight: 1, color: 'var(--ink)' }}>
+              {conf.id}
+            </h3>
+            <div
+              className="mt-1 rounded-[12px] p-2.5"
+              style={{ background: 'var(--bg-card)', border: '1px solid var(--ln)' }}
+            >
+              <p className="text-[10px] font-semibold" style={{ color: 'var(--ex)' }}>
+                Descansa 1: {bye ? `${bye.nombreCorto} (${bye.record})` : 'por definir'}
+              </p>
+              {cruces.map(([a, b]) => {
+                const ea = porSeed(a);
+                const eb = porSeed(b);
+                return (
+                  <div key={`${a}-${b}`} className="flex items-center gap-1.5 mt-1.5 text-[11px]">
+                    <span className="font-bold" style={{ color: 'var(--ink)' }}>
+                      ({a}) {ea?.nombreCorto ?? '—'}
+                    </span>
+                    <span style={{ color: 'var(--mut)' }}>vs</span>
+                    <span className="font-bold" style={{ color: 'var(--ink)' }}>
+                      ({b}) {eb?.nombreCorto ?? '—'}
+                    </span>
+                    <span className="ml-auto text-[9px] shrink-0" style={{ color: 'var(--mut)' }}>
+                      {ea?.record} / {eb?.record}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+
+      <p className="text-[10px] mt-2 leading-snug" style={{ color: 'var(--text-secondary)' }}>
+        1 descansa (bye); 2 vs 7, 3 vs 6 y 4 vs 5. Después de cada ronda el cuadro se re-siembra.
+      </p>
+      <p className="text-[9px] mt-1" style={{ color: 'var(--mut)' }}>
+        {actualizado
+          ? `Datos de posiciones al ${new Date(actualizado).toLocaleString('es-MX', {
+              timeZone: 'America/Mexico_City', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+            })} (CDMX).`
+          : 'Cargando datos de posiciones…'}
+      </p>
+    </section>
+  );
+}
+
 export default function CuadroNflPage() {
   const [partidos, setPartidos] = useState<PartidoCuadro[]>([]);
   const [logos, setLogos] = useState<Record<string, string>>({});
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [conferencias, setConferencias] = useState<NflConferencia[]>([]);
+  const [standingsError, setStandingsError] = useState<string | null>(null);
+  const [standingsActualizado, setStandingsActualizado] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -54,9 +139,12 @@ export default function CuadroNflPage() {
     })();
 
     fetch('/api/nfl/standings')
-      .then(r => r.json())
+      .then(r => r.json() as Promise<NflStandingsRespuesta>)
       .then(j => {
-        if (!j.ok) return;
+        if (!j.ok) {
+          setStandingsError(j.error ?? 'ESPN no devolvió posiciones');
+          return;
+        }
         const map: Record<string, string> = {};
         for (const conf of j.conferencias ?? []) {
           for (const equipo of conf.equipos ?? []) {
@@ -64,8 +152,13 @@ export default function CuadroNflPage() {
           }
         }
         setLogos(map);
+        setConferencias(j.conferencias ?? []);
+        setStandingsActualizado(j.actualizado ?? null);
+        setStandingsError(null);
       })
-      .catch(() => {});
+      .catch((e: unknown) => {
+        setStandingsError(e instanceof Error ? e.message : 'No se pudo cargar ESPN');
+      });
   }, []);
 
   const total = partidos.length;
@@ -92,7 +185,41 @@ export default function CuadroNflPage() {
         </div>
       )}
 
-     <Link href="/nfl/posiciones" className="block rounded-[14px] p-3" style={{ background: 'var(--sf)', border: '1px solid var(--ln)' }}>
+      {conferencias.length > 0 ? (
+        <BracketProvisional conferencias={conferencias} actualizado={standingsActualizado} />
+      ) : (
+        <section
+          className="rounded-[16px] p-4"
+          style={{ background: 'var(--sf)', border: '1px solid var(--ln)' }}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2 className="font-display" style={{ fontSize: 24, lineHeight: 1, color: 'var(--ink)' }}>
+                Cuadro provisional
+              </h2>
+              <p className="text-[10px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                Si hoy terminara la temporada
+              </p>
+            </div>
+            <span
+              className="rounded-full px-2 py-1 text-[9px] font-bold shrink-0"
+              style={{ background: 'var(--rs)', color: '#2B1D00' }}
+            >
+              PROVISIONAL
+            </span>
+          </div>
+          <p
+            className="text-[12px] mt-2"
+            style={{ color: standingsError ? 'var(--fl)' : 'var(--text-secondary)' }}
+          >
+            {standingsError
+              ? `No se pudo cargar el cuadro provisional: ${standingsError}`
+              : 'Cargando cuadro provisional…'}
+          </p>
+        </section>
+      )}
+
+      <Link href="/nfl/posiciones" className="block rounded-[14px] p-3" style={{ background: 'var(--sf)', border: '1px solid var(--ln)' }}>
         <p className="text-[12px] font-bold" style={{ color: 'var(--ink)' }}>
           🏆 Posiciones AFC/NFC y clasificados →
         </p>
@@ -100,6 +227,15 @@ export default function CuadroNflPage() {
           Tabla divisional, comodín y conferencia con récord y % actualizados desde ESPN.
         </p>
       </Link>
+
+      <div className="mt-6">
+        <h2 className="font-display" style={{ fontSize: 24, lineHeight: 1, color: 'var(--ink)' }}>
+          Cuadro oficial de playoffs
+        </h2>
+        <p className="text-[10px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+          Los {NFL_TOTAL_PARTIDOS} partidos del pozo. Los equipos se llenan desde el panel admin cuando se definan.
+        </p>
+      </div>
 
       {cargando ? (
         <p className="text-center py-12 text-[12px]" style={{ color: 'var(--text-secondary)' }}>
