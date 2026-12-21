@@ -32,7 +32,7 @@ export default function NflVideoMetrin() {
       </div>
 
       <p className="text-[11px] mt-1.5" style={{ color: 'var(--text-secondary)' }}>
-        Clasificados y siembra provisional. Video vertical de 1:08 min, con voz de Metrín.
+        Clasificados, siembra provisional y el cierre para elegir tu campeón. Video vertical de 41 s, con voz de Metrín.
         Se reproduce solo si tocas play.
       </p>
 
@@ -43,7 +43,7 @@ export default function NflVideoMetrin() {
         playsInline
         preload="metadata"
         poster="/videos/metrin-nfl-semana-15-poster.jpg"
-        aria-label="Video de Metrín con la actualización de la NFL de la Semana 15: clasificados y siembra provisional al corte del 21 de diciembre de 2026, antes del Monday Night."
+        aria-label="Video de Metrín con la actualización de la NFL de la Semana 15: clasificados, siembra provisional AFC y NFC y el recordatorio para elegir tu campeón, al corte del 21 de diciembre de 2026."
       >
         <source src="/videos/metrin-nfl-semana-15-21dic.mp4" type="video/mp4" />
         Tu navegador no puede reproducir este video.{' '}
@@ -51,20 +51,18 @@ export default function NflVideoMetrin() {
       </video>
 
       <p className="text-[10px] mt-2 text-center" style={{ color: 'var(--mut)' }}>
-        Al corte del 21 dic 2026, antes del Monday Night. Datos de ESPN.
+        Al corte del 21 dic 2026. Datos de ESPN.
       </p>
 
       <details className="mt-2">
         <summary className="cursor-pointer text-[11px] font-bold" style={{ color: 'var(--ink)' }}>
-          Transcripción del video
+          Resumen de lo que muestra el video
         </summary>
         <div className="text-[10px] leading-snug mt-1 space-y-1" style={{ color: 'var(--text-secondary)' }}>
-          <p>¡Hola! Soy Metrín. Esta es la actualización de la NFL de la Semana 15, al corte del veintiuno de diciembre.</p>
-          <p>Estos cuatro equipos ya tienen su boleto a playoffs: Buffalo Bills, Jacksonville Jaguars, San Francisco 49ers y Carolina Panthers.</p>
-          <p>Esta es la siembra provisional de la AFC. Bills es el uno y Jaguars el tres; los dos ya están clasificados. El resto sigue en la pelea.</p>
-          <p>Y en la NFC, 49ers es el uno y Panthers el cuatro, también clasificados. Esta es la siembra provisional.</p>
-          <p>Si hoy terminara la temporada, Bills y 49ers descansan en la primera ronda. Los cruces serían: Broncos contra Browns, Jaguars contra Steelers, Bengals contra Chiefs; y en la NFC, Bears contra Seahawks, Giants contra Vikings y Panthers contra Lions. Recuerda: esto todavía es provisional.</p>
-          <p>Sigue la tabla completa, el calendario y los marcadores en vivo en quiniela-metro punto vercel punto app, diagonal nfl. ¡Nos vemos en el andén!</p>
+          <p><strong>Clasificados a playoffs:</strong> Bills 12-2, Jaguars 10-4, 49ers 13-1 y Panthers 8-6.</p>
+          <p><strong>Siembra provisional AFC 1-7:</strong> Bills*, Broncos, Jaguars*, Bengals, Chiefs, Steelers y Browns.</p>
+          <p><strong>Siembra provisional NFC 1-7:</strong> 49ers*, Bears, Giants, Panthers*, Lions, Vikings y Seahawks.</p>
+          <p><strong>Cierre:</strong> “Elige tu campeón”, Super Bowl vale +5, entrada $100 por todos los playoffs y quiniela-metro.vercel.app/nfl.</p>
         </div>
       </details>
     </section>
