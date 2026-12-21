@@ -112,7 +112,7 @@ function TarjetaPartido({
                   fontWeight: equipo.ganador ? 800 : 600,
                 }}
               >
-                {equipo.nombre}
+                {equipo.nombre.trim().toUpperCase() === 'TBD' ? 'Por definir' : equipo.nombre}
               </p>
               <p className="text-[10px]" style={{ color: 'var(--mut)' }}>
                 {equipo.record}
@@ -152,6 +152,7 @@ export default function SemanaNflPage() {
   const [soloFavoritos, setSoloFavoritos] = useState(false);
   const [semanaActual, setSemanaActual] = useState<number | null>(null);
   const [semanaSel, setSemanaSel] = useState<number | null>(null);
+  const [temporadaTipo, setTemporadaTipo] = useState(2);
   const [ahora, setAhora] = useState(() => Date.now());
   const { favoritos, toggleFavorito, listo } = useNflFavoritos();
 
@@ -165,10 +166,18 @@ export default function SemanaNflPage() {
         throw new Error(json.error ?? 'No se pudo cargar la semana');
       }
       setData(json);
+      const tipo = json.temporadaTipo ?? 2;
+      setTemporadaTipo(tipo);
       if (semana == null) {
         // La carga inicial nos dice cuál es la semana actual de ESPN.
         setSemanaActual(prev => prev ?? json.semana);
-        setSemanaSel(prev => prev ?? (json.semana < 18 ? json.semana + 1 : json.semana));
+        // En temporada regular abrimos la próxima semana; en playoffs
+        // mostramos la ronda actual (el default de ESPN ya es la de playoffs).
+        if (tipo === 3) {
+          setSemanaSel(null);
+        } else {
+          setSemanaSel(prev => prev ?? (json.semana < 18 ? json.semana + 1 : json.semana));
+        }
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo cargar la semana');
@@ -178,12 +187,8 @@ export default function SemanaNflPage() {
   }, []);
 
   useEffect(() => {
-    if (semanaSel == null) {
-      cargar();
-      return;
-    }
-    cargar(semanaSel);
-    const id = window.setInterval(() => { cargar(semanaSel); }, 30000);
+    const id = window.setInterval(() => { cargar(semanaSel ?? undefined); }, 30000);
+    cargar(semanaSel ?? undefined);
     return () => window.clearInterval(id);
   }, [semanaSel, cargar]);
 
@@ -224,7 +229,7 @@ export default function SemanaNflPage() {
 
   const edadMs = data ? ahora - new Date(data.actualizado).getTime() : Infinity;
   const datosFrescos = Boolean(data) && !error && edadMs < 2 * 60 * 1000;
-  const semanas = semanaActual != null
+  const semanas = temporadaTipo === 2 && semanaActual != null
     ? [semanaActual - 1, semanaActual, semanaActual + 1].filter(w => w >= 1 && w <= 18)
     : [];
 
@@ -237,7 +242,11 @@ export default function SemanaNflPage() {
         titulo="Semana NFL"
         estacion="NFL"
         volver="/nfl"
-        subtitulo={data ? `Semana ${data.semana}` : 'Calendario y marcadores'}
+        subtitulo={data
+          ? (data.temporadaTipo === 3
+              ? `Playoffs · ${data.semana === 1 ? 'Wild Card' : data.semana === 2 ? 'Divisional' : data.semana === 3 ? 'Finales de Conferencia' : data.semana === 4 ? 'Super Bowl' : `Semana ${data.semana}`}`
+              : `Semana ${data.semana}`)
+          : 'Calendario y marcadores'}
       />
 
       {NFL_STANDINGS_PREVIEW && (

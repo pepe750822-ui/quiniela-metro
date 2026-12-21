@@ -3,6 +3,7 @@
 
 export const NFL_SCOREBOARD_URL =
   'https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard';
+export const NFL_SCOREBOARD_SEASON = 2026;
 
 export interface NflEquipoSemana {
   nombre: string;
@@ -31,6 +32,7 @@ export interface NflPartidoSemana {
 export interface NflSemanaRespuesta {
   ok: boolean;
   temporada: number;
+  temporadaTipo: number;
   semana: number;
   actualizado: string;
   fuente: string;
@@ -79,7 +81,7 @@ interface EspnEvent {
 }
 
 interface EspnScoreboardRoot {
-  season?: { year?: number };
+  season?: { year?: number; type?: number };
   week?: { number?: number };
   events?: EspnEvent[];
 }
@@ -101,6 +103,7 @@ function mapEquipo(comp: EspnCompetitor | undefined, local: boolean): NflEquipoS
 
 export function parseEspnScoreboard(json: unknown): {
   temporada: number;
+  temporadaTipo: number;
   semana: number;
   partidos: NflPartidoSemana[];
 } {
@@ -137,6 +140,8 @@ export function parseEspnScoreboard(json: unknown): {
 
   return {
     temporada: root.season?.year ?? 2026,
+    // 2 = temporada regular; 3 = playoffs. ESPN lo manda en la raíz.
+    temporadaTipo: root.season?.type ?? 2,
     semana: root.week?.number ?? eventos[0]?.week?.number ?? 0,
     partidos,
   };
