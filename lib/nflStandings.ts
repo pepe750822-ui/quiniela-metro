@@ -11,8 +11,8 @@ export const NFL_STANDINGS_URL =
   `https://site.api.espn.com/apis/v2/sports/football/nfl/standings?season=${NFL_STANDINGS_SEASON}`;
 export const NFL_STANDINGS_FUENTE = 'ESPN';
 
-// Bandera de revisión de la nueva tabla. Se pone en false al promover.
-export const NFL_STANDINGS_PREVIEW = true;
+// Bandera de revisión de la nueva tabla. Jose autorizó subirla al terminar.
+export const NFL_STANDINGS_PREVIEW = false;
 
 export type NflConferenciaId = 'AFC' | 'NFC';
 
