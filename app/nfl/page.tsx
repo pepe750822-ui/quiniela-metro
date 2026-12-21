@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import Encabezado from '@/components/ui/Encabezado';
+import NflClasificados from '@/components/NflClasificados';
 import { supabase } from '@/lib/supabase';
 import { formatearFechaCDMX } from '@/lib/utils';
 import {
@@ -630,6 +631,27 @@ export default function NflPage() {
           </p>
         )}
       </section>
+
+      <NflClasificados />
+
+      <div className="grid grid-cols-2 gap-2">
+        <Link
+          href="/nfl/semana"
+          className="rounded-[14px] p-3"
+          style={{ background: 'var(--sf)', border: '1px solid var(--ln)' }}
+        >
+          <p className="text-[13px] font-bold" style={{ color: 'var(--ink)' }}>📺 Semana NFL</p>
+          <p className="text-[10px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>Marcadores en vivo y calendario</p>
+        </Link>
+        <Link
+          href="/nfl/cuadro"
+          className="rounded-[14px] p-3"
+          style={{ background: 'var(--sf)', border: '1px solid var(--ln)' }}
+        >
+          <p className="text-[13px] font-bold" style={{ color: 'var(--ink)' }}>🏆 Cuadro playoffs</p>
+          <p className="text-[10px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>13 partidos · llaves</p>
+        </Link>
+      </div>
 
       {/* Reglas */}
       <section aria-labelledby="nfl-como-se-puntua">
