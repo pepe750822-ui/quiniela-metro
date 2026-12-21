@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import Encabezado from '@/components/ui/Encabezado';
 import NflClasificados from '@/components/NflClasificados';
+import NflSupuesto from '@/components/NflSupuesto';
 import NflVideoMetrin from '@/components/NflVideoMetrin';
 import { supabase } from '@/lib/supabase';
 import { formatearFechaCDMX } from '@/lib/utils';
@@ -634,6 +635,8 @@ export default function NflPage() {
       </section>
 
       <NflClasificados />
+
+      <NflSupuesto />
 
       <div className="grid grid-cols-2 gap-2">
         <Link
