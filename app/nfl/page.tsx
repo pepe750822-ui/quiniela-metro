@@ -407,7 +407,15 @@ export default function NflPage() {
 
       {/* Ranking con anillo de campeonato */}
       <section className="rounded-[16px] p-4" style={{ background: 'var(--sf)', border: '1px solid var(--ln)' }}>
-        <h2 className="font-display mb-3" style={{ fontSize: 20, color: 'var(--ink)' }}>🏆 Ranking NFL</h2>
+        <div className="flex items-center gap-3 mb-3">
+          <img src="/assets/anillo-super-bowl.png" alt="Anillo del campeón del Super Bowl" width={52} height={52} className="object-contain rounded-[8px]" loading="lazy" />
+          <div>
+            <h2 className="font-display" style={{ fontSize: 20, color: 'var(--ink)' }}>Ranking NFL</h2>
+            <p className="text-[10px]" style={{ color: 'var(--mut)' }}>
+              El anillo de campeonato se lo lleva el #1
+            </p>
+          </div>
+        </div>
         {lideres.length === 0 ? (
           <p className="text-[12px]" style={{ color: 'var(--mut)' }}>
             Aún no hay participantes. Inscríbete para aparecer aquí.
@@ -415,11 +423,15 @@ export default function NflPage() {
         ) : (
           <div className="space-y-2">
             {lideres.map((l, idx) => (
-              <div key={l.user_id} className="flex items-center gap-2 rounded-[12px] px-3 py-2" style={{ background: 'var(--bg-card)', border: '1px solid var(--ln)' }}>
+              <div key={l.user_id} className="flex items-center gap-2 rounded-[12px] px-3 py-2" style={{ background: idx === 0 ? 'rgba(180,140,20,0.10)' : 'var(--bg-card)', border: `1px solid ${idx === 0 ? '#C9A227' : 'var(--ln)'}` }}>
                 <span className="w-6 text-center font-display text-[14px]" style={{ color: idx === 0 ? 'var(--rs)' : 'var(--mut)' }}>
                   {idx + 1}
                 </span>
-                <span className="text-[15px] shrink-0" style={{ color: 'var(--ink)' }}>🏈</span>
+                {idx === 0 ? (
+                  <img src="/assets/anillo-super-bowl.png" alt="" width={22} height={22} className="object-contain shrink-0" loading="lazy" />
+                ) : (
+                  <span className="text-[15px] shrink-0" style={{ color: 'var(--ink)' }}>🏈</span>
+                )}
                 <div className="flex-1 min-w-0">
                   <p className="text-[13px] font-semibold truncate" style={{ color: 'var(--ink)' }}>
                     {l.nombre}
