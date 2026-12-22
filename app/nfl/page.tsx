@@ -15,6 +15,7 @@ import {
   NFL_TOTAL_PARTIDOS,
 } from '@/lib/nfl';
 import { JuegoCard } from '@/components/NflJuegoCard';
+import { anilloSuperBowl } from '@/components/assets';
 
 type EstadoPartido = 'pendiente' | 'en_curso' | 'finalizado';
 
@@ -408,7 +409,7 @@ export default function NflPage() {
       {/* Ranking con anillo de campeonato */}
       <section className="rounded-[16px] p-4" style={{ background: 'var(--sf)', border: '1px solid var(--ln)' }}>
         <div className="flex items-center gap-3 mb-3">
-          <img src="/assets/anillo-super-bowl.png" alt="Anillo del campeón del Super Bowl" width={52} height={52} className="object-contain rounded-[8px]" loading="lazy" />
+          <img src={anilloSuperBowl} alt="Anillo del campeón del Super Bowl" width={52} height={52} className="object-contain rounded-[8px]" loading="lazy" />
           <div>
             <h2 className="font-display" style={{ fontSize: 20, color: 'var(--ink)' }}>Ranking NFL</h2>
             <p className="text-[10px]" style={{ color: 'var(--mut)' }}>
@@ -428,7 +429,7 @@ export default function NflPage() {
                   {idx + 1}
                 </span>
                 {idx === 0 ? (
-                  <img src="/assets/anillo-super-bowl.png" alt="" width={22} height={22} className="object-contain shrink-0" loading="lazy" />
+                  <img src={anilloSuperBowl} alt="" width={22} height={22} className="object-contain shrink-0" loading="lazy" />
                 ) : (
                   <span className="text-[15px] shrink-0" style={{ color: 'var(--ink)' }}>🏈</span>
                 )}
