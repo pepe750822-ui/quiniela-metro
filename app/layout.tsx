@@ -19,8 +19,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'Quiniela Metro — Mundial 2026',
-  description: 'Quiniela del Mundial 2026 para el STC Metro CDMX',
+  title: 'Quiniela Metro — NFL y Liga MX',
+  description: 'Quiniela multideporte: predice NFL Playoffs y Liga MX y gana el pozo con tus compañeros del Metro.',
   manifest: '/manifest.json',
 };
 
@@ -34,7 +34,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <link rel="manifest" href="/manifest.json" />
         <link rel="icon" href="/favicon-32.png" type="image/png" />
-        <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+        <link rel="shortcut icon" href="/favicon.ico" />
       </head>
       <body
         className="bg-base min-h-screen pb-[calc(72px+env(safe-area-inset-bottom))]"

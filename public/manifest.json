@@ -1,12 +1,13 @@
 {
   "name": "Quiniela Metro",
-  "short_name": "Quiniela",
-  "description": "Quiniela del Mundial 2026 - STC Metro CDMX",
+  "short_name": "Quiniela Metro",
+  "description": "Quiniela multideporte: NFL Playoffs y Liga MX para el STC Metro CDMX.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#F4EFE6",
   "theme_color": "#8A1538",
+  "categories": ["games", "sports"],
   "icons": [
     {
       "src": "/icons/icon-192.png",
@@ -17,6 +18,12 @@
       "src": "/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

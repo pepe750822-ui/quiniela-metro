@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
 
 import { cargarJornadaActual } from '@/lib/jornadaActual';
-import { MetrinFigura } from '@/components/ui/Metrin';
+import { metrinBalones } from '@/components/assets';
 
 const featureContainer = {
   hidden: {},
@@ -31,6 +31,7 @@ const features = [
 ];
 
 export default function LandingPage() {
+  const reduceMotion = useReducedMotion();
   const [user, setUser] = useState<any>(null);
 
   useEffect(() => {
@@ -42,10 +43,6 @@ export default function LandingPage() {
   useEffect(() => {
     cargarJornadaActual().then(setJornada);
   }, []);
-
-  const estaciones = jornada
-    ? [jornada - 4, jornada - 3, jornada - 2, jornada - 1].filter(j => j > 0)
-    : [];
 
   return (
     <div className="relative min-h-screen bg-base flex flex-col px-4"
@@ -62,7 +59,11 @@ export default function LandingPage() {
         <div className="px-5 pt-5 pb-4">
           <div className="flex items-center gap-3 mb-6">
             <span className="flex items-center justify-center rounded-[10px]" style={{ width: 40, height: 40, background: '#F5F0E7', color: '#8A1538' }}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><circle cx="12" cy="12" r="9" /><path d="M12 7l4 3-1.5 5h-5L8 10Z" /></svg>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 14.2 8.6 11l1.3-3.5h4.2l1.3 3.5Z" />
+                <path d="M12 3.5 9 6l3 3.3L15 6Z" />
+              </svg>
             </span>
             <span className="senal flex-1" style={{ fontSize: 12 }}>
               Línea Quiniela{jornada ? ` · Estación J${jornada}` : ''}
@@ -73,30 +74,41 @@ export default function LandingPage() {
               Quiniela<br />Metro
             </h1>
             <p className="mt-3 text-[15px]" style={{ color: '#D6CEC1', paddingRight: 84 }}>
-              Predice los partidos de Liga MX, compite y gana el pozo entre compañeros del Metro.
+              Predice NFL y Liga MX, compite y gana el pozo entre compañeros del Metro.
             </p>
-            {/* Metrín dominando el balón: el balón sube al hueco junto a "Metro" */}
-            <span className="absolute right-0 bottom-0"><MetrinFigura accion="domina" size={76} /></span>
+            {/* Metrín multideporte: balones de varios deportes, parallax ligero */}
+            <motion.div
+              className="absolute right-0 bottom-0"
+              animate={reduceMotion ? {} : { y: [0, -8, 0] }}
+              transition={reduceMotion ? undefined : { duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+            >
+              <img
+                src={metrinBalones}
+                alt="Metrín con balones de varios deportes"
+                width={80}
+                height={80}
+                className="object-contain rounded-[16px]"
+                loading="lazy"
+              />
+            </motion.div>
           </div>
         </div>
 
-        {/* Línea con estaciones */}
-        {estaciones.length > 0 && (
-          <div className="relative px-5 pt-3 pb-4" style={{ background: '#F4EFE6' }}>
-            <div className="absolute left-5 right-5" style={{ top: 21, height: 6, borderRadius: 3, background: '#8A1538' }} />
-            <div className="relative flex justify-between">
-              {[...estaciones.map(j => `J${j}`), 'Hoy'].map((et, i, arr) => (
-                <div key={et} className="flex flex-col items-center gap-1">
-                  <span className="rounded-full" style={{
-                    width: i === arr.length - 1 ? 22 : 18, height: i === arr.length - 1 ? 22 : 18, marginTop: i === arr.length - 1 ? -2 : 0,
-                    background: i === arr.length - 1 ? '#8A1538' : '#F4EFE6', border: '4px solid #8A1538',
-                  }} />
-                  <span className="text-[12px] font-bold" style={{ color: '#15120F' }}>{et}</span>
-                </div>
-              ))}
-            </div>
+        {/* Línea con torneos vivos (multideporte) */}
+        <div className="relative px-5 pt-3 pb-4" style={{ background: '#F4EFE6' }}>
+          <div className="absolute left-5 right-5" style={{ top: 21, height: 6, borderRadius: 3, background: '#8A1538' }} />
+          <div className="relative flex justify-between">
+            {['🏈 NFL', '⚽ Liga MX', 'Hoy'].map((et, i, arr) => (
+              <div key={et} className="flex flex-col items-center gap-1">
+                <span className="rounded-full" style={{
+                  width: i === arr.length - 1 ? 22 : 18, height: i === arr.length - 1 ? 22 : 18, marginTop: i === arr.length - 1 ? -2 : 0,
+                  background: i === arr.length - 1 ? '#8A1538' : '#F4EFE6', border: '4px solid #8A1538',
+                }} />
+                <span className="text-[12px] font-bold" style={{ color: '#15120F' }}>{et}</span>
+              </div>
+            ))}
           </div>
-        )}
+        </div>
       </motion.section>
 
       {/* NFL Playoffs 2026-27 */}

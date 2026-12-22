@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { motion, useReducedMotion } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
 import { formatearFechaCDMX } from '@/lib/utils';
 import {
@@ -61,6 +62,7 @@ const faseNombreMap: Record<string, string> = {
 };
 
 export default function NflPage() {
+  const reduceMotion = useReducedMotion();
   const [userId, setUserId] = useState<string | null>(null);
   const [partidos, setPartidos] = useState<PartidoNfl[]>([]);
   const [pozo, setPozo] = useState<{ total_mxn: number; participantes: number; estado: string; ganador_nombre: string | null } | null>(null);
@@ -111,7 +113,7 @@ export default function NflPage() {
       setUserId(user?.id ?? null);
 
       if (user?.id) {
-        const [{ data: participacionData }, { data: predsData }] = await Promise.all([
+        const [{ data: participacionData }, { data: predsData }, { data: campeonData }] = await Promise.all([
           supabase
             .from('quiniela_participaciones')
             .select('id, pagado, monto, publicado')
@@ -126,12 +128,25 @@ export default function NflPage() {
             .eq('user_id', user.id)
             .eq('temporada', NFL_TEMPORADA)
             .is('quiniela_extra_id', null),
+          supabase
+            .from('quiniela_campeones')
+            .select('equipo')
+            .eq('user_id', user.id)
+            .eq('temporada', NFL_TEMPORADA)
+            .is('quiniela_extra_id', null)
+            .maybeSingle(),
         ]);
 
         setParticipacion((participacionData as any) ?? null);
         const mapa: Record<string, PrediccionNfl> = {};
         for (const p of (predsData as PrediccionNfl[]) ?? []) mapa[p.partido_id] = p;
         setPredicciones(mapa);
+
+        const miCampeon = (campeonData as any)?.equipo ?? null;
+        if (miCampeon) {
+          setCampeonGuardado(miCampeon);
+          setCampeonPick(miCampeon);
+        }
       }
     } catch (e) {
       setErrorMsg('No se pudieron cargar los datos. Verifica tu conexión.');
@@ -241,12 +256,31 @@ export default function NflPage() {
 
   return (
     <main className="max-w-lg mx-auto px-4 pb-24 space-y-4" style={{ paddingTop: 'max(20px, calc(env(safe-area-inset-top) + 12px))' }}>
-      <h1 className="font-display" style={{ fontSize: 34, color: 'var(--ink)' }}>
-        🏈 NFL Playoffs 2026-27
-      </h1>
-      <p className="text-[12px]" style={{ color: 'var(--mut)' }}>
-        {NFL_TOTAL_PARTIDOS} partidos · ${NFL_CUOTA} entrada · Campeón +{NFL_BONO_CAMPEON}
-      </p>
+      <motion.div
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: 'easeOut' }}
+        className="flex items-center gap-3"
+      >
+        <motion.img
+          src={anilloSuperBowl}
+          alt="Anillo del campeón del Super Bowl"
+          width={48}
+          height={48}
+          className="object-contain rounded-[10px] shrink-0"
+          loading="lazy"
+          animate={reduceMotion ? {} : { rotate: [0, 6, 0] }}
+          transition={reduceMotion ? undefined : { duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <div className="flex-1 min-w-0">
+          <h1 className="font-display" style={{ fontSize: 32, lineHeight: 1, color: 'var(--ink)' }}>
+            NFL Playoffs 2026-27
+          </h1>
+          <p className="text-[12px]" style={{ color: 'var(--mut)' }}>
+            {NFL_TOTAL_PARTIDOS} partidos · ${NFL_CUOTA} entrada · Campeón +{NFL_BONO_CAMPEON}
+          </p>
+        </div>
+      </motion.div>
 
       <Link
         href="/nfl/tabla"
@@ -303,28 +337,46 @@ export default function NflPage() {
           </p>
         ) : (
           <>
+            {campeonGuardado && (
+              <div
+                className="rounded-[12px] px-3 py-2.5 mb-3 flex items-center gap-2"
+                style={{ background: 'rgba(201,162,68,0.14)', border: '1px solid #C9A244' }}
+              >
+                <span className="text-[20px] shrink-0">👑</span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[13px] font-bold" style={{ color: 'var(--ink)' }}>
+                    Tu campeón: <span style={{ color: '#B8860B' }}>{campeonGuardado}</span>
+                  </p>
+                  <p className="text-[11px]" style={{ color: 'var(--mut)' }}>
+                    +{NFL_BONO_CAMPEON} si gana el Super Bowl
+                  </p>
+                </div>
+              </div>
+            )}
             <div className="flex flex-wrap gap-2">
               {NFL_EQUIPOS.map(ab => {
+                const guardado = campeonGuardado === ab;
                 const activo = (campeonPick || campeonGuardado) === ab;
                 return (
                   <button
                     key={ab}
                     type="button"
-                    disabled={false}
                     onClick={() => setCampeonPick(prev => (prev === ab ? '' : ab))}
                     className="rounded-[10px] px-3 py-1.5 text-[12px] font-bold transition-all"
                     style={{
                       background: activo ? 'var(--ink)' : 'var(--bg-card)',
                       color: activo ? 'var(--bg)' : 'var(--ink)',
-                      border: `2px solid ${activo ? 'var(--ink)' : 'var(--ln)'}`,
+                      border: `2px solid ${activo ? 'var(--ink)' : guardado ? '#C9A244' : 'var(--ln)'}`,
+                      outline: guardado && !activo ? '1px solid #C9A244' : 'none',
                     }}
+                    title={guardado ? 'Tu campeón actual' : ab}
                   >
-                    {ab}
+                    {guardado && !activo ? '👑 ' : activo ? '✓ ' : ''}{ab}
                   </button>
                 );
               })}
             </div>
-            {campeonActual && (
+            {!campeonGuardado && campeonActual && (
               <p className="text-[11px] mt-2" style={{ color: 'var(--mut)' }}>
                 Elegido actualmente: <strong style={{ color: 'var(--ink)' }}>{campeonActual}</strong>
               </p>
@@ -449,9 +501,9 @@ export default function NflPage() {
         )}
       </section>
 
-      {/* Reglas / explicación del rango */}
+      {/* Reglas — resumen corto (la explicación completa vive junto a los pronósticos) */}
       <section className="rounded-[16px] p-4 space-y-2" style={{ background: 'var(--sf)', border: '1px solid var(--ln)' }}>
-        <h2 className="font-display" style={{ fontSize: 18, color: 'var(--ink)' }}>Reglas y puntuación</h2>
+        <h2 className="font-display" style={{ fontSize: 18, color: 'var(--ink)' }}>Puntuación</h2>
         <ul className="space-y-1.5">
           {NFL_REGLAS.map((r, i) => (
             <li key={i} className="flex items-start gap-2 text-[12px]" style={{ color: 'var(--mut)' }}>
@@ -460,14 +512,10 @@ export default function NflPage() {
             </li>
           ))}
         </ul>
-        <div className="text-[12px]" style={{ color: 'var(--mut)' }}>
-          <strong style={{ color: 'var(--ink)' }}>El rango: hasta 2 puntos solo si tu equipo gana.</strong>
-          Ganas <strong>1 punto</strong> si aciertas el equipo ganador. Solo si tu equipo gana participas por el <strong>otro punto del rango</strong> (1-7 / 8-14 / 15+). Si tu equipo pierde, son <strong>0 puntos</strong> de ese partido, aunque la diferencia final caiga en el rango que elegiste.
-          <br />
-          <em>Ejemplo:</em> eliges <strong>Broncos gana por 8-14</strong>, final <strong>Broncos 24-14 Patriots</strong> (diferencia 10) → <strong>2 puntos</strong>. Final 24-21 (dif. 3) → <strong>1 punto</strong>. Si gana Patriots → <strong>0 puntos</strong>.
-          <br />
-          Campeón Super Bowl: +{NFL_BONO_CAMPEON} puntos. Máximo {NFL_TOTAL_PARTIDOS * 2 + NFL_BONO_CAMPEON}.
-        </div>
+        <p className="text-[12px]" style={{ color: 'var(--mut)' }}>
+          El punto del rango solo cuenta si tu equipo gana. Máximo {NFL_TOTAL_PARTIDOS * 2 + NFL_BONO_CAMPEON} puntos (13×2 + campeón +{NFL_BONO_CAMPEON}).
+          <strong className="mt-1 block" style={{ color: 'var(--ink)' }}>Explicación con ejemplo arriba, en «Pronósticos por partido».</strong>
+        </p>
       </section>
     </main>
   );
