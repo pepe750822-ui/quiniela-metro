@@ -7,7 +7,7 @@ import { RankingConJugador, Pozo } from '@/types';
 import RankingTable from '@/components/RankingTable';
 import DesempateTabla from '@/components/DesempateTabla';
 import { JORNADA_DESEMPATE, cargarDesempateJ11, DESEMPATE_POZO_J11, cargarDesempatePozoJ11, DesempateRow } from '@/lib/desempate';
-import { getNombreJornada, getMontoJornada, TEMPORADA_ACTIVA, getNombreJornadaLigaMX, JORNADA_CHAMPIONS_LIGUILLA } from '@/lib/utils';
+import { getNombreJornada, getMontoJornada, TEMPORADA_ACTIVA, getNombreJornadaLigaMX, JORNADA_CHAMPIONS_LIGUILLA, JORNADA_TERMINADA_INVISIBLE } from '@/lib/utils';
 import { cargarJornadaActual } from '@/lib/jornadaActual';
 import { NFL_CUOTA, NFL_JORNADA, NFL_MODO_PREVIEW, NFL_TEMPORADA, NFL_TOTAL_PARTIDOS } from '@/lib/nfl';
 import Link from 'next/link';
@@ -841,7 +841,7 @@ export default function DashboardPage() {
     const mensaje = encodeURIComponent(
       `🏆 Ranking Quiniela Metro — ${jornadaLabel}\n\n` +
       texto +
-      `\n\n⚽ quinielamundial2026metro.vercel.app`
+      `\n\n⚽ quiniela.cyberedumx.com`
     );
 
     window.open(`https://wa.me/?text=${mensaje}`, '_blank');

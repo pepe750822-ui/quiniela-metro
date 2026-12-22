@@ -151,7 +151,7 @@ export default function LoginPage() {
     if (!resetEmail) { setResetError('Ingresa tu correo.'); return; }
     setResetLoading(true);
     const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
-      redirectTo: 'https://quinielamundial2026metro.vercel.app/reset-password',
+      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://quiniela.cyberedumx.com'}/reset-password`,
     });
     if (error) {
       setResetError('No se pudo enviar el correo. Intenta de nuevo.');

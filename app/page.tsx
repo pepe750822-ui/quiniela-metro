@@ -99,6 +99,24 @@ export default function LandingPage() {
         )}
       </motion.section>
 
+      {/* NFL Playoffs 2026-27 */}
+      <motion.div className="max-w-lg w-full mx-auto mt-4" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.1 }}>
+        <Link
+          href="/nfl"
+          className="flex items-center gap-3 rounded-[16px] p-4 transition-transform active:scale-[0.98]"
+          style={{ background: 'var(--ink)', color: 'var(--bg)', borderLeft: '6px solid var(--br)' }}
+        >
+          <span className="text-[28px] shrink-0 leading-none">🏈</span>
+          <div className="flex-1 min-w-0">
+            <p className="font-display" style={{ fontSize: 20, lineHeight: 1.05 }}>NFL Playoffs 2026-27</p>
+            <p className="text-[12px] mt-0.5" style={{ opacity: 0.75 }}>
+              $100 entrada · Pozo real · Campeón +5 · Predice ganador y rango por partido
+            </p>
+          </div>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </Link>
+      </motion.div>
+
       {/* Features */}
       <motion.div className="flex flex-col gap-3 max-w-lg w-full mx-auto mt-4"
         initial="hidden" animate="visible" variants={featureContainer}>

@@ -4,6 +4,9 @@ export const TEMPORADA_ACTIVA = 'ligamx2026';
 // La Liguilla se distingue por grupo = 'LIGUILLA', no por una jornada aparte.
 export const JORNADA_CHAMPIONS_LIGUILLA = 15;
 
+// J15 ya terminó (Champions + Liguilla): no se muestra en landing ni dashboard.
+export const JORNADA_TERMINADA_INVISIBLE = 15;
+
 export const LOGOS_LIGAMX: Record<string, string> = {
   // Liga MX — archivos locales
   'América':      '/logos/america.svg',
@@ -220,6 +223,7 @@ export const getMontoJornada = (j: number): number => {
   // J17 (Final + Champions): $100, confirmado por José el 7 dic.
   if (TEMPORADA_ACTIVA === 'ligamx2026' && j === 17) return 100;
   if (TEMPORADA_ACTIVA === 'ligamx2026' && j >= 6) return 50;
+  if (j === 15) return 0; // J15 ya no cobra
   if (j >= 5) return 100;
   return 50;
 };

@@ -15,6 +15,7 @@ const pictos: Record<string, { color: string; borde?: string; d: React.ReactNode
   ligamx: { color: '#00904A', d: (<path fillRule="evenodd" d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19Zm0 5.2-3.6 2.6 1.4 4.2h4.4l1.4-4.2Zm-6.7.6A7.5 7.5 0 0 0 4.6 12l2-1.4-.4-2.4Zm13.4 0-.9-.1-.4 2.4 2 1.4a7.5 7.5 0 0 0-.7-3.7ZM8.7 18.6a7.5 7.5 0 0 0 6.6 0l.6-2.3-1.6-1.4H9.7l-1.6 1.4Z" />) },
   grupos: { color: '#00904A', d: (<path fillRule="evenodd" d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19ZM4.6 11h3.9c.1-2.4.6-4.6 1.4-6.1A7.5 7.5 0 0 0 4.6 11Zm5.9 0h3c-.2-3.3-1.1-5.5-1.5-6.3-.4.8-1.3 3-1.5 6.3Zm5 0h3.9a7.5 7.5 0 0 0-5.3-6.1c.8 1.5 1.3 3.7 1.4 6.1ZM4.6 13a7.5 7.5 0 0 0 5.3 6.1c-.8-1.5-1.3-3.7-1.4-6.1Zm5.9 0c.2 3.3 1.1 5.5 1.5 6.3.4-.8 1.3-3 1.5-6.3Zm5 0c-.1 2.4-.6 4.6-1.4 6.1a7.5 7.5 0 0 0 5.3-6.1Z" />) },
   perfil: { color: '#7A4A26', d: (<><circle cx="12" cy="7.5" r="4" /><path d="M4 20.5c.6-4.6 3.8-7 8-7s7.4 2.4 8 7Z" /></>) },
+  nfl: { color: '#5B2A12', d: (<path d="M12 3.5 7.5 6l4.5 2.5L16.5 6ZM6 8v4.5c0 3.6 2.7 6.3 6 6.3s6-2.7 6-6.3V8l-3 1.7v2.6a3 3 0 0 1-6 0V9.7Z" />) },
 };
 
 export default function Navbar() {
@@ -26,14 +27,14 @@ export default function Navbar() {
   }, [pathname]);
 
   const links = [
-    { href: loggedIn ? '/dashboard' : '/', label: 'Ranking', icon: 'ranking', match: ['/', '/dashboard'] },
-    { href: '/predicciones', label: 'Quiniela', icon: 'quiniela', match: ['/predicciones'] },
-    { href: '/tabla', label: 'Tabla', icon: 'tabla', match: ['/tabla'] },
-    { href: '/calendario', label: 'Calendario', icon: 'calendario', match: ['/calendario'] },
+    { href: loggedIn ? '/dashboard' : '/', label: 'Inicio', icon: 'ranking', match: ['/', '/dashboard'] },
+    { href: '/nfl', label: 'NFL', icon: 'nfl', match: ['/nfl', '/admin/nfl'] },
     TEMPORADA_ACTIVA === 'ligamx2026'
       ? { href: '/posiciones', label: 'Liga MX', icon: 'ligamx', match: ['/posiciones', '/posiciones-lmx'] }
       : { href: '/grupos', label: 'Grupos', icon: 'grupos', match: ['/grupos', '/bracket'] },
-    { href: '/perfil', label: 'Perfil', icon: 'perfil', match: ['/perfil', '/admin', '/instrucciones'] },
+    { href: '/tabla', label: 'Tabla', icon: 'tabla', match: ['/tabla'] },
+    { href: '/calendario', label: 'Calendario', icon: 'calendario', match: ['/calendario'] },
+    { href: '/perfil', label: 'Perfil', icon: 'perfil', match: ['/perfil', '/admin', '/instrucciones', '/predicciones'] },
   ];
 
   return (

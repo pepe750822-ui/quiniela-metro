@@ -62,7 +62,7 @@ export default function NflVideoMetrin() {
           <p><strong>Clasificados a playoffs:</strong> Bills 12-2, Jaguars 10-4, 49ers 13-1 y Panthers 8-6.</p>
           <p><strong>Siembra provisional AFC 1-7:</strong> Bills*, Broncos, Jaguars*, Bengals, Chiefs, Steelers y Browns.</p>
           <p><strong>Siembra provisional NFC 1-7:</strong> 49ers*, Bears, Giants, Panthers*, Lions, Vikings y Seahawks.</p>
-          <p><strong>Cierre:</strong> “Elige tu campeón”, Super Bowl vale +5, entrada $100 por todos los playoffs y quiniela-metro.vercel.app/nfl.</p>
+          <p><strong>Cierre:</strong> “Elige tu campeón”, Super Bowl vale +5, entrada $100 por todos los playoffs y quiniela.cyberedumx.com/nfl.</p>
         </div>
       </details>
     </section>
