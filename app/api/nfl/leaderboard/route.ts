@@ -1,6 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
-import { NFL_BONO_CAMPEON, NFL_JORNADA, NFL_TEMPORADA, getRangoDiferencia } from '@/lib/nfl';
+import { NFL_BONO_CAMPEON, NFL_JORNADA, NFL_TEMPORADA } from '@/lib/nfl';
+import { calcularPuntosNfl } from '@/lib/nflPuntos';
+
+export const dynamic = 'force-dynamic';
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -25,23 +28,33 @@ interface PredNfl {
   como_termina_pred: string | null;
 }
 
+const SIN_CACHE = { headers: { 'Cache-Control': 'no-store' } };
+
+function fallo(mensaje: string) {
+  console.error('[nfl leaderboard]', mensaje);
+  return NextResponse.json({ ok: false, error: 'No se pudo cargar el ranking' }, { status: 500, ...SIN_CACHE });
+}
+
 export async function GET() {
-  const { data: partidos } = await supabaseAdmin
+  const { data: partidos, error: errorPartidos } = await supabaseAdmin
     .from('quiniela_partidos')
     .select('id, grupo, equipo_local, equipo_visitante, goles_local, goles_visitante, estado, clasificado')
     .eq('temporada', NFL_TEMPORADA)
     .eq('jornada', NFL_JORNADA);
 
+  if (errorPartidos) return fallo(errorPartidos.message);
+
   const listaPartidos = (partidos ?? []) as PartidoNfl[];
   const ids = listaPartidos.map(p => p.id);
 
-  const [{ data: preds }, { data: picks }, { data: participaciones }] = await Promise.all([
+  const [resPreds, resPicks, resParticipaciones] = await Promise.all([
     ids.length
       ? supabaseAdmin
           .from('quiniela_predicciones')
           .select('user_id, partido_id, clasificado_pred, como_termina_pred')
           .in('partido_id', ids)
-      : Promise.resolve({ data: [] }),
+          .is('quiniela_extra_id', null)
+      : Promise.resolve({ data: [], error: null }),
     supabaseAdmin
       .from('quiniela_prediccion_campeon_lc')
       .select('user_id, equipo')
@@ -54,6 +67,12 @@ export async function GET() {
       .is('quiniela_extra_id', null),
   ]);
 
+  const errorDatos = resPreds.error ?? resPicks.error ?? resParticipaciones.error;
+  if (errorDatos) return fallo(errorDatos.message);
+  const preds = resPreds.data;
+  const picks = resPicks.data;
+  const participaciones = resParticipaciones.data;
+
   const partidosMap = new Map(listaPartidos.map(p => [p.id, p]));
   const puntosPorUsuario = new Map<string, number>();
   const partidosPorUsuario = new Map<string, number>();
@@ -61,19 +80,9 @@ export async function GET() {
   for (const pred of (preds ?? []) as PredNfl[]) {
     const partido = partidosMap.get(pred.partido_id);
     partidosPorUsuario.set(pred.user_id, (partidosPorUsuario.get(pred.user_id) ?? 0) + 1);
-    if (!partido || partido.estado !== 'finalizado'
-      || partido.goles_local == null || partido.goles_visitante == null) {
-      continue;
-    }
-    let puntos = 0;
-    const ganador =
-      partido.goles_local > partido.goles_visitante ? partido.equipo_local
-        : partido.goles_visitante > partido.goles_local ? partido.equipo_visitante
-        : partido.clasificado;
-    if (ganador && pred.clasificado_pred === ganador) puntos += 1;
-    const rango = getRangoDiferencia(partido.goles_local, partido.goles_visitante);
-    if (rango && pred.como_termina_pred === rango) puntos += 1;
-    puntosPorUsuario.set(pred.user_id, (puntosPorUsuario.get(pred.user_id) ?? 0) + puntos);
+    if (!partido) continue;
+    const { total } = calcularPuntosNfl(partido, pred);
+    puntosPorUsuario.set(pred.user_id, (puntosPorUsuario.get(pred.user_id) ?? 0) + total);
   }
 
   const sb = listaPartidos.find(p => p.grupo === 'SB');
@@ -89,12 +98,13 @@ export async function GET() {
   );
 
   const userIds = (participaciones ?? []).map((p: { user_id: string }) => p.user_id);
-  const { data: jugadores } = userIds.length
+  const { data: jugadores, error: errorJugadores } = userIds.length
     ? await supabaseAdmin
         .from('quiniela_jugadores')
         .select('id, nombre, apodo')
         .in('id', userIds)
-    : { data: [] };
+    : { data: [], error: null };
+  if (errorJugadores) return fallo(errorJugadores.message);
 
   const jugMap = new Map(
     ((jugadores ?? []) as { id: string; nombre: string; apodo: string | null }[])
@@ -112,11 +122,16 @@ export async function GET() {
       puntos: (puntosPorUsuario.get(p.user_id) ?? 0) + bonusCampeon,
       pagado: p.pagado === true,
       campeon: pick,
+      campeonElegido: pick !== null,
       partidos: partidosPorUsuario.get(p.user_id) ?? 0,
     };
   });
 
-  lideres.sort((a, b) => b.puntos - a.puntos || a.nombre.localeCompare(b.nombre));
+  lideres.sort((a, b) =>
+    Number(b.pagado) - Number(a.pagado) || b.puntos - a.puntos || a.nombre.localeCompare(b.nombre));
 
-  return NextResponse.json({ ok: true, campeon, lideres });
+  return NextResponse.json(
+    { ok: true, campeon, lideres },
+    SIN_CACHE,
+  );
 }

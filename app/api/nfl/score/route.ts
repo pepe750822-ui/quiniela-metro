@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
-import { NFL_JORNADA, NFL_TEMPORADA, getRangoDiferencia } from '@/lib/nfl';
+import { NFL_JORNADA, NFL_TEMPORADA } from '@/lib/nfl';
+import { calcularPuntosNfl } from '@/lib/nflPuntos';
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -113,18 +114,7 @@ export async function POST(request: Request) {
     clasificado_pred: string | null; como_termina_pred: string | null;
   }[]) {
     const partido = porPartido.get(pred.partido_id);
-    let puntos = 0;
-
-    if (partido && partido.estado === 'finalizado'
-      && partido.goles_local != null && partido.goles_visitante != null) {
-      const ganador =
-        partido.goles_local > partido.goles_visitante ? partido.equipo_local
-          : partido.goles_visitante > partido.goles_local ? partido.equipo_visitante
-          : partido.clasificado;
-      if (ganador && pred.clasificado_pred === ganador) puntos += 1;
-      const rango = getRangoDiferencia(partido.goles_local, partido.goles_visitante);
-      if (rango && pred.como_termina_pred === rango) puntos += 1;
-    }
+    const puntos = partido ? calcularPuntosNfl(partido, pred).total : 0;
     agrupadas[puntos].push(pred.id);
   }
 

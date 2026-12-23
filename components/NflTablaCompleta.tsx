@@ -1,0 +1,268 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { supabase } from '@/lib/supabase';
+import { NFL_BONO_CAMPEON, NFL_RONDAS } from '@/lib/nfl';
+import { useNflStandings } from '@/lib/useNflStandings';
+import { NflEscudo, esPorDefinir, nombreCortoNfl } from '@/components/NflJuegoCard';
+
+interface Pick {
+  lleno: boolean;
+  ganador: string | null;
+  rango: string | null;
+  ganadorPts: number;
+  rangoPts: number;
+  total: number;
+}
+
+interface Partido {
+  id: string;
+  grupo: string | null;
+  equipo_local: string;
+  equipo_visitante: string;
+  goles_local: number | null;
+  goles_visitante: number | null;
+  estado: string;
+  fecha_hora: string;
+  logo_local: string | null;
+  logo_visitante: string | null;
+  clasificado: string | null;
+  cerrado: boolean;
+  ganador: string | null;
+  rangoFinal: string | null;
+  picks: Record<string, Pick>;
+}
+
+interface Participante {
+  user_id: string;
+  nombre: string;
+  pagado: boolean;
+  puntos: number;
+  campeon: string | null;
+  campeonElegido?: boolean;
+  campeonPts: number;
+}
+
+interface Tabla {
+  partidos: Partido[];
+  participantes: Participante[];
+  campeonReal: string | null;
+  eliminadosPlayoffs: string[];
+}
+
+const chipPuntos = (pts: number) =>
+  pts >= 2 ? { background: '#F2B632', color: '#1A1203' }
+    : pts === 1 ? { background: 'var(--ex)', color: 'var(--exI)' }
+    : { background: 'var(--sf2)', color: 'var(--mut)' };
+
+export default function NflTablaCompleta() {
+  const { data: standings } = useNflStandings();
+  const [tabla, setTabla] = useState<Tabla | null>(null);
+  const [error, setError] = useState('');
+  const [userId, setUserId] = useState<string | null>(null);
+  const contenedor = useRef<HTMLDivElement>(null);
+
+  const cargar = useCallback(async () => {
+    try {
+      const { data } = await supabase.auth.getSession();
+      setUserId(data.session?.user.id ?? null);
+      const res = await fetch('/api/nfl/tabla', {
+        cache: 'no-store',
+        headers: data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {},
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) throw new Error();
+      setTabla(json as Tabla);
+      setError('');
+    } catch {
+      setError('No se pudo actualizar la tabla.');
+    }
+  }, []);
+
+  useEffect(() => {
+    const refrescar = () => {
+      if (document.visibilityState === 'visible') void cargar();
+    };
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- el estado se actualiza después de consultar el servidor
+    void cargar();
+    const id = window.setInterval(refrescar, 60000);
+    document.addEventListener('visibilitychange', refrescar);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', refrescar);
+    };
+  }, [cargar]);
+
+  // Recorre solo la zona de en medio (scrollLeft) hasta la columna indicada.
+  const irA = useCallback((columna: string) => {
+    const caja = contenedor.current;
+    const th = caja?.querySelector<HTMLElement>(`[data-col="${columna}"]`);
+    const fija = caja?.querySelector<HTMLElement>('thead .nfl-fija');
+    if (!caja || !th || !fija) return;
+    const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    caja.scrollTo({ left: th.offsetLeft - fija.offsetWidth, behavior: suave ? 'smooth' : 'auto' });
+  }, []);
+
+  const pendiente = tabla ? tabla.partidos.find(p => p.estado !== 'finalizado')?.id ?? 'campeon' : null;
+
+  useEffect(() => {
+    if (pendiente) irA(pendiente);
+  }, [pendiente, irA]);
+
+  const equipos = standings?.conferencias.flatMap(c => c.equipos) ?? [];
+  const logoDe = (nombre: string, propio?: string | null) =>
+    esPorDefinir(nombre) ? null : propio || equipos.find(e => e.nombre === nombre)?.logo || null;
+
+  const filas = [...(tabla?.participantes ?? [])].sort(
+    (a, b) => Number(b.pagado) - Number(a.pagado) || b.puntos - a.puntos || a.nombre.localeCompare(b.nombre)
+  );
+
+  return (
+    <main className="max-w-3xl mx-auto px-2 pb-24 space-y-3" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
+      <div className="flex items-center gap-3 px-1">
+        <Link href="/nfl" className="inline-flex items-center min-h-[44px] text-[13px] font-bold" style={{ color: 'var(--br)' }}>← NFL</Link>
+        <h1 className="font-display flex-1" style={{ fontSize: 26, color: 'var(--ink)' }}>Tabla completa</h1>
+      </div>
+      <p className="text-[12px] px-1" style={{ color: 'var(--mut)' }}>
+        Los pronósticos de los demás se ven cuando cierra cada partido. Puntos: <strong>2</strong> ganador y rango, <strong>1</strong> solo ganador. Solo compiten los pagados.
+      </p>
+
+      {error && (
+        <p role="alert" className="text-[12px] font-semibold px-1" style={{ color: 'var(--fl)' }}>
+          {error}{' '}
+          <button type="button" onClick={() => void cargar()} className="min-h-[44px] underline">Reintentar</button>
+        </p>
+      )}
+
+      {!tabla ? (
+        !error && <p className="text-center py-10 text-[13px]" style={{ color: 'var(--mut)' }}>Cargando tabla NFL…</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-4 gap-2">
+            {NFL_RONDAS.map(r => {
+              const primero = tabla.partidos.find(p => p.grupo === r.id);
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  disabled={!primero}
+                  onClick={() => primero && irA(primero.id)}
+                  aria-label={`Ir a ${r.nombre}`}
+                  className="min-h-[44px] rounded-[10px] text-[13px] font-bold disabled:opacity-40"
+                  style={{ background: 'var(--sf)', border: '1px solid var(--ln)', color: 'var(--ink)' }}
+                >
+                  {r.id}
+                </button>
+              );
+            })}
+          </div>
+
+          {filas.length === 0 ? (
+            <p className="text-center py-10 text-[13px]" style={{ color: 'var(--mut)' }}>Aún no hay participantes.</p>
+          ) : (
+            <div ref={contenedor} className="relative overflow-auto rounded-[12px]" style={{ maxHeight: 'calc(100svh - 150px)', border: '1px solid var(--ln)', background: 'var(--sf)' }}>
+              <table className="nfl-matriz text-center" style={{ color: 'var(--ink)' }}>
+                <thead>
+                  <tr>
+                    <th scope="col" className="nfl-fija px-2 py-2 text-left">
+                      <span className="flex justify-between text-[12px] font-bold"><span># Jugador</span><span>PTS</span></span>
+                    </th>
+                    {tabla.partidos.map(p => {
+                      const final = p.estado === 'finalizado';
+                      return (
+                        <th key={p.id} scope="col" data-col={p.id} className="px-1 py-2 align-top" style={{ minWidth: 76 }}>
+                          <span className="block text-[11px] font-bold" style={{ color: 'var(--mut)' }}>{p.grupo}</span>
+                          <span className="flex items-center justify-center gap-1 mt-1">
+                            {[[p.equipo_local, p.logo_local], [p.equipo_visitante, p.logo_visitante]].map(([nombre, logo], i) => (
+                              <span key={i} className="rounded-full inline-flex p-0.5" style={{ border: `2px solid ${final && p.ganador === nombre ? '#F2B632' : 'transparent'}` }}>
+                                <NflEscudo nombre={nombre as string} logo={logoDe(nombre as string, logo)} size={24} />
+                              </span>
+                            ))}
+                          </span>
+                          {final ? (
+                            <span className="block text-[13px] font-bold mt-0.5">
+                              <span style={{ color: p.ganador === p.equipo_local ? 'var(--ex)' : 'var(--mut)' }}>{p.goles_local}</span>
+                              {' - '}
+                              <span style={{ color: p.ganador === p.equipo_visitante ? 'var(--ex)' : 'var(--mut)' }}>{p.goles_visitante}</span>
+                            </span>
+                          ) : p.estado === 'en_curso' ? (
+                            <span className="block text-[11px] font-bold mt-0.5" style={{ color: 'var(--fl)' }}>EN VIVO</span>
+                          ) : null}
+                        </th>
+                      );
+                    })}
+                    <th scope="col" data-col="campeon" className="px-2 py-2 text-[12px] font-bold" style={{ minWidth: 92, color: 'var(--br)' }}>
+                      Campeón +{NFL_BONO_CAMPEON}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filas.map((u, idx) => {
+                    const yo = u.user_id === userId;
+                    const campeonFuera = !!u.campeon
+                      && (tabla.eliminadosPlayoffs.includes(u.campeon) || !!equipos.find(e => e.nombre === u.campeon)?.eliminado);
+                    return (
+                      <tr key={u.user_id} style={{ opacity: u.pagado ? 1 : 0.7 }}>
+                        <th scope="row" className="nfl-fija px-2 py-1 text-left" style={yo ? { background: 'var(--brS)' } : undefined}>
+                          <span className="flex items-center gap-1.5">
+                            <span className="w-5 text-[12px] shrink-0" style={{ color: 'var(--mut)' }}>{u.pagado ? idx + 1 : '–'}</span>
+                            <span className="flex-1 min-w-0">
+                              <span className="block truncate text-[12px] font-bold">{u.nombre}</span>
+                              {!u.pagado && <span className="block text-[11px] font-normal" style={{ color: 'var(--fl)' }}>por pagar</span>}
+                            </span>
+                            <span className="font-display text-[18px] shrink-0">{u.puntos}</span>
+                          </span>
+                        </th>
+                        {tabla.partidos.map(p => {
+                          const pick = p.picks[u.user_id];
+                          const logo = pick?.ganador === p.equipo_local ? p.logo_local : p.logo_visitante;
+                          return (
+                            <td key={p.id} className="px-1 py-1" style={{ height: 58 }}>
+                              {pick?.lleno && pick.ganador ? (
+                                <span className="flex flex-col items-center gap-0.5">
+                                  <NflEscudo nombre={pick.ganador} logo={logoDe(pick.ganador, logo)} size={24} />
+                                  <span className="flex items-center gap-1 text-[11px] font-semibold whitespace-nowrap">
+                                    {pick.rango}{!p.cerrado && ' 🔒'}
+                                    {p.estado === 'finalizado' && (
+                                      <span className="rounded px-1 font-bold" style={chipPuntos(pick.total)}>{pick.total}</span>
+                                    )}
+                                  </span>
+                                </span>
+                              ) : pick?.lleno ? (
+                                <span className="text-[11px] whitespace-nowrap" style={{ color: 'var(--mut)' }}>Listo 🔒</span>
+                              ) : (
+                                <span style={{ color: 'var(--mut)' }} aria-label={p.cerrado ? 'No llenó' : 'Pendiente'}>{p.cerrado ? '—' : '·'}</span>
+                              )}
+                            </td>
+                          );
+                        })}
+                        <td className="px-1 py-1">
+                          {u.campeon ? (
+                            <span className="flex flex-col items-center gap-0.5">
+                              <NflEscudo nombre={u.campeon} logo={logoDe(u.campeon)} size={24} />
+                              <span className="text-[11px] font-semibold" style={{ color: campeonFuera ? 'var(--fl)' : 'var(--ink)', textDecoration: campeonFuera ? 'line-through' : 'none' }}>
+                                {nombreCortoNfl(u.campeon)}
+                              </span>
+                              {tabla.campeonReal && (
+                                <span className="rounded px-1 text-[11px] font-bold" style={chipPuntos(u.campeonPts > 0 ? 2 : 0)}>
+                                  {u.campeonPts > 0 ? `+${u.campeonPts}` : '0'}
+                                </span>
+                              )}
+                            </span>
+                          ) : (
+                            <span className="text-[11px]" style={{ color: 'var(--mut)' }}>{u.campeonElegido ? 'Listo 🔒' : '—'}</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </main>
+  );
+}
