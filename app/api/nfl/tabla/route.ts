@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { NFL_BONO_CAMPEON, NFL_JORNADA, NFL_TEMPORADA } from '@/lib/nfl';
 import { calcularPuntosNfl, type PartidoPuntuable, type PronosticoNfl } from '@/lib/nflPuntos';
+import siembraFija from '@/lib/data/nflSiembraFija.json';
 import { clienteServicio, quienPide } from '@/lib/nflSiembraServer';
 
 export const dynamic = 'force-dynamic';
@@ -9,14 +10,17 @@ interface PartidoNfl extends PartidoPuntuable {
   id: string;
   grupo: string | null;
   fecha_hora: string;
-  logo_local: string | null;
-  logo_visitante: string | null;
 }
 
 interface PredNfl extends PronosticoNfl {
   user_id: string;
   partido_id: string;
 }
+
+// quiniela_partidos no guarda logos: salen del nombre del equipo.
+const LOGOS = new Map<string, string>(
+  siembraFija.conferencias.flatMap(c => c.equipos.map(e => [e.nombre, e.logo] as [string, string])),
+);
 
 const SIN_CACHE = { headers: { 'Cache-Control': 'no-store' } };
 
@@ -30,7 +34,7 @@ export async function GET(request: Request) {
     quienPide(request),
     supabaseAdmin
       .from('quiniela_partidos')
-      .select('id, grupo, equipo_local, equipo_visitante, logo_local, logo_visitante, goles_local, goles_visitante, estado, clasificado, fecha_hora')
+      .select('id, grupo, equipo_local, equipo_visitante, goles_local, goles_visitante, estado, clasificado, fecha_hora')
       .eq('temporada', NFL_TEMPORADA)
       .eq('jornada', NFL_JORNADA)
       .order('fecha_hora'),
@@ -107,6 +111,8 @@ export async function GET(request: Request) {
 
     return {
       ...p,
+      logo_local: LOGOS.get(p.equipo_local) ?? null,
+      logo_visitante: LOGOS.get(p.equipo_visitante) ?? null,
       cerrado,
       esFinal,
       marcador: esFinal && p.goles_local != null && p.goles_visitante != null
