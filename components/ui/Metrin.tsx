@@ -3,13 +3,26 @@
 import { useState } from 'react';
 import TrenMetro from './TrenMetro';
 
-export type AccionMetrin = 'trofeo' | 'lapiz' | 'lupa' | 'reloj' | 'balon' | 'saluda' | 'boleto' | 'llega' | 'domina';
+export type AccionMetrin = 'trofeo' | 'lapiz' | 'lupa' | 'reloj' | 'balon' | 'saluda' | 'boleto' | 'llega' | 'domina' | 'barras';
 
 const T = '#15120F';
 
 /** Objeto que acompaña a Metrín en cada ventana. Dibujos originales. */
 function Utileria({ accion }: { accion: AccionMetrin }) {
   switch (accion) {
+    case 'barras':
+      // Gráfica de barras que crece, con un balón rebotando en la más alta.
+      return (
+        <svg width="26" height="30" viewBox="0 0 26 30" className="metrin-obj" style={{ position: 'absolute', right: -16, bottom: 0, overflow: 'visible' }} aria-hidden="true">
+          <rect className="metrin-barra" x="1" y="22" width="6" height="7" rx="1" fill="#3ED68B" stroke={T} strokeWidth="1.3" />
+          <rect className="metrin-barra" x="9.5" y="17" width="6" height="12" rx="1" fill="#F2B632" stroke={T} strokeWidth="1.3" style={{ animationDelay: '.15s' }} />
+          <rect className="metrin-barra" x="18" y="12" width="6" height="17" rx="1" fill="#0098B8" stroke={T} strokeWidth="1.3" style={{ animationDelay: '.3s' }} />
+          <g className="metrin-balon-barra">
+            <circle cx="21" cy="7" r="4.5" fill="#FFFDF9" stroke={T} strokeWidth="1.3" />
+            <path d="M21 4.8l2 1.5-.8 2.3h-2.4l-.8-2.3Z" fill={T} />
+          </g>
+        </svg>
+      );
     case 'trofeo':
       return (
         <svg width="26" height="26" viewBox="0 0 24 24" className="metrin-obj metrin-brilla" style={{ position: 'absolute', right: -10, top: -8 }} aria-hidden="true">
@@ -101,6 +114,7 @@ const movimiento: Record<AccionMetrin, string> = {
   boleto: 'metrin-concentra',
   llega: 'metrin-llega',
   domina: 'metrin-cabecea',
+  barras: 'metrin-grafica',
 };
 
 /** Metrín con su objeto de la ventana. */

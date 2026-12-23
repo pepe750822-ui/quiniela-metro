@@ -210,6 +210,17 @@
 }
 .metrin-toque { animation: metrinToque 1.8s infinite; transform-origin: 50% 50%; }
 
+/* Estadísticas: las barras crecen y el balón rebota encima */
+@keyframes metrinGrafica { 0%,100% { transform: rotate(0); } 50% { transform: rotate(3deg); } }
+.metrin-grafica { animation: metrinGrafica 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes metrinBarra { 0% { transform: scaleY(.2); } 35%,100% { transform: scaleY(1); } }
+.metrin-barra { animation: metrinBarra 2.4s ease-out infinite both; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes metrinBalonBarra { 0%,100% { transform: translateY(0); animation-timing-function: ease-out; } 50% { transform: translateY(-7px); animation-timing-function: ease-in; } }
+.metrin-balon-barra { animation: metrinBalonBarra .8s infinite; }
+/* Entrada de las tablas */
+@keyframes estEntra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.est-entra { animation: estEntra .3s ease-out both; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
