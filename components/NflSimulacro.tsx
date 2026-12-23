@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import NflTablaCompleta from '@/components/NflTablaCompleta';
+import NflTablaCompleta, { ReglaPuntosNfl } from '@/components/NflTablaCompleta';
 import { JuegoCard, NflEscudo, nombreCortoNfl } from '@/components/NflJuegoCard';
 import { NFL_BONO_CAMPEON, NFL_RONDAS, NFL_TOTAL_PARTIDOS } from '@/lib/nfl';
 import type { TablaSimulacroNfl } from '@/lib/nflSimulacro';
@@ -184,6 +184,7 @@ export default function NflSimulacro({ vistaInicial, avanceInicial, preview }: P
     <main className="max-w-lg mx-auto px-3 pb-24 space-y-3" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
       {encabezado('Pronósticos')}
       {cabecera}
+      <p className="text-[12px] px-1" style={{ color: 'var(--mut)' }}><ReglaPuntosNfl /></p>
 
       <div role="group" aria-label="Jugador" className="grid grid-cols-5 gap-1.5">
         {jugadores.map(j => {
@@ -251,6 +252,9 @@ export default function NflSimulacro({ vistaInicial, avanceInicial, preview }: P
                     logoVisitante={p.logo_visitante}
                     favorito={false}
                     supuesto={p.supuesto}
+                    campeon={ronda.id === 'SB' && tabla.campeonReal && jugador.campeon
+                      ? { equipo: jugador.campeon, puntos: jugador.campeonPts }
+                      : undefined}
                     onDraft={() => {}}
                   />
                 </div>

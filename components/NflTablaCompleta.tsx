@@ -72,6 +72,14 @@ const chipSupuesto = (pts: number) => ({
 // Columnas de total (en medio y final); --brS es opaco, sirve para el encabezado fijo.
 const estiloTotal = { minWidth: 68, background: 'var(--brS)', color: 'var(--br)' };
 
+export function ReglaPuntosNfl() {
+  return (
+    <>
+      <strong>2</strong> si aciertas ganador y rango, <strong>1</strong> si solo ganador, <strong>0</strong> si falla ganador aunque rango coincida. Campeón <strong>+{NFL_BONO_CAMPEON}</strong> al final. Solo compiten pagados.
+    </>
+  );
+}
+
 export default function NflTablaCompleta({ simulacro, aviso }: { simulacro?: Tabla; aviso?: React.ReactNode }) {
   const { data: standings } = useNflStandings();
   const [consultada, setTabla] = useState<Tabla | null>(null);
@@ -210,7 +218,7 @@ export default function NflTablaCompleta({ simulacro, aviso }: { simulacro?: Tab
       </div>
       {aviso}
       <p className="text-[12px] px-1" style={{ color: 'var(--mut)' }}>
-        {!simulacro && 'Los pronósticos de los demás se ven cuando cierra cada partido. '}<strong>2</strong> si aciertas ganador y rango, <strong>1</strong> si solo ganador, <strong>0</strong> si falla ganador aunque rango coincida. Campeón <strong>+{NFL_BONO_CAMPEON}</strong> al final. Solo compiten pagados.
+        {!simulacro && 'Los pronósticos de los demás se ven cuando cierra cada partido. '}<ReglaPuntosNfl />
       </p>
 
       {error && (
