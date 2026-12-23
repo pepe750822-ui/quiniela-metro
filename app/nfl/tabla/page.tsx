@@ -1,27 +1,15 @@
 import NflSimulacro from '@/components/NflSimulacro';
-import NflTablaCompleta from '@/components/NflTablaCompleta';
-import { simularTablaNfl } from '@/lib/nflSimulacro';
-import { obtenerSiembra } from '@/lib/nflSiembraServer';
+import { NFL_TOTAL_PARTIDOS } from '@/lib/nfl';
 import '../nfl.css';
 
-type Parametros = { simulacro?: string | string[]; vista?: string | string[] };
+type Parametros = { vista?: string | string[]; avance?: string | string[] };
 
 export default async function NflTablaPage({ searchParams }: { searchParams: Promise<Parametros> }) {
-  // El simulacro solo existe en vistas previas; en producción el parámetro no se lee.
-  if (process.env.VERCEL_ENV === 'preview') {
-    const { simulacro, vista } = await searchParams;
-    if (simulacro === 'medio' || simulacro === 'final') {
-      const siembra = await obtenerSiembra();
-      return (
-        <NflSimulacro
-          tabla={simularTablaNfl(simulacro, siembra)}
-          modo={simulacro}
-          corte={siembra.actualizado}
-          fuente={siembra.fuente}
-          vistaInicial={vista === 'pronosticos' ? 'pronosticos' : 'tabla'}
-        />
-      );
-    }
-  }
-  return <NflTablaCompleta />;
+  const { vista, avance } = await searchParams;
+  // El avance de prueba solo existe en vistas previas; en producción no se lee.
+  const preview = process.env.VERCEL_ENV === 'preview';
+  const prueba = preview && typeof avance === 'string' && /^\d+$/.test(avance) && Number(avance) <= NFL_TOTAL_PARTIDOS
+    ? Number(avance)
+    : null;
+  return <NflSimulacro vistaInicial={vista === 'hoy' ? 'hoy' : 'real'} avanceInicial={prueba} preview={preview} />;
 }

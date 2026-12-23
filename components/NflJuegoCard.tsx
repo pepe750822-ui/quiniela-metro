@@ -68,17 +68,19 @@ interface Props {
   /** Sin esta función no se muestra la estrella. */
   onFavorito?: () => void;
   onDraft: (partidoId: string, draft: DraftNfl) => void;
+  /** El marcador es supuesto («Si acabara hoy»), no un resultado real. */
+  supuesto?: boolean;
 }
 
 export function JuegoCard({
-  partido, titulo, color, draft, prediccion, bloqueado, soloLectura, logoLocal, logoVisitante, favorito, onFavorito, onDraft,
+  partido, titulo, color, draft, prediccion, bloqueado, soloLectura, logoLocal, logoVisitante, favorito, onFavorito, onDraft, supuesto = false,
 }: Props) {
   const finalizado = partido.estado === 'finalizado';
   const enCurso = partido.estado === 'en_curso';
   const sinEquipos = esPorDefinir(partido.equipo_local) || esPorDefinir(partido.equipo_visitante);
   const deshabilitado = bloqueado || soloLectura || sinEquipos;
   const puntos = finalizado && prediccion ? calcularPuntosNfl(partido, prediccion) : null;
-  const estado = finalizado ? 'FINAL' : enCurso ? 'EN VIVO' : bloqueado ? 'CERRADO' : sinEquipos ? 'POR DEFINIR' : 'ABIERTO';
+  const estado = finalizado ? (supuesto ? 'SUPUESTO' : 'FINAL') : enCurso ? 'EN VIVO' : bloqueado ? 'CERRADO' : sinEquipos ? 'POR DEFINIR' : 'ABIERTO';
 
   const equipos = [
     { nombre: partido.equipo_local, logo: partido.logo_local || logoLocal },
@@ -171,7 +173,7 @@ export function JuegoCard({
       {(finalizado || enCurso) && (
         <div className="mt-2 rounded-[10px] px-3 py-2 text-[12px] font-semibold flex flex-wrap justify-between gap-1" style={{ background: 'var(--sf2)', color: 'var(--ink)' }}>
           <span>
-            {finalizado ? 'Final' : 'En vivo'}: {partido.goles_local ?? 0} - {partido.goles_visitante ?? 0}
+            {finalizado ? (supuesto ? 'Supuesto' : 'Final') : 'En vivo'}: {partido.goles_local ?? 0} - {partido.goles_visitante ?? 0}
           </span>
           {finalizado && (
             <span style={{ color: 'var(--ex)' }}>

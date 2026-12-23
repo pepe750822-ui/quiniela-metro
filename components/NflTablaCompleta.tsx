@@ -32,6 +32,9 @@ interface Partido {
   ganador: string | null;
   rangoFinal: string | null;
   picks: Record<string, Pick>;
+  /** Solo en «Si acabara hoy»: marcador supuesto. */
+  supuesto?: boolean;
+  enVivo?: boolean;
 }
 
 interface Participante {
@@ -43,6 +46,8 @@ interface Participante {
   campeon: string | null;
   campeonElegido?: boolean;
   campeonPts: number;
+  puntosSupuestos?: number;
+  campeonSupuesto?: boolean;
 }
 
 interface Tabla {
@@ -50,12 +55,19 @@ interface Tabla {
   participantes: Participante[];
   campeonReal: string | null;
   eliminadosPlayoffs: string[];
+  terminado?: boolean;
 }
 
 const chipPuntos = (pts: number) =>
   pts >= 2 ? { background: '#F2B632', color: '#1A1203' }
     : pts === 1 ? { background: 'var(--ex)', color: 'var(--exI)' }
     : { background: 'var(--sf2)', color: 'var(--mut)' };
+
+// Puntos supuestos: solo contorno.
+const chipSupuesto = (pts: number) => ({
+  border: `1px solid ${pts >= 2 ? '#F2B632' : pts === 1 ? 'var(--ex)' : 'var(--ln)'}`,
+  color: pts === 1 ? 'var(--ex)' : pts >= 2 ? 'var(--ink)' : 'var(--mut)',
+});
 
 // Columnas de total (en medio y final); --brS es opaco, sirve para el encabezado fijo.
 const estiloTotal = { minWidth: 68, background: 'var(--brS)', color: 'var(--br)' };
@@ -115,6 +127,7 @@ export default function NflTablaCompleta({ simulacro, aviso }: { simulacro?: Tab
   const porJugar = tabla?.partidos.filter(p => p.estado !== 'finalizado') ?? [];
   const nFinalizados = finalizados.length;
   const destino = !tabla ? null
+    : simulacro ? 'total-medio'
     : nFinalizados === 0 ? porJugar[0]?.id ?? 'campeon'
     : porJugar.length > 0 ? 'total-medio' : 'total-final';
 
@@ -149,6 +162,15 @@ export default function NflTablaCompleta({ simulacro, aviso }: { simulacro?: Tab
             {' - '}
             <span style={{ color: p.ganador === p.equipo_visitante ? 'var(--ex)' : 'var(--mut)' }}>{p.goles_visitante}</span>
           </span>
+        ) : p.supuesto ? (
+          p.goles_local != null && (
+            <>
+              <span className="block text-[13px] mt-0.5" style={{ color: 'var(--mut)', opacity: 0.75 }}>{p.goles_local} - {p.goles_visitante}</span>
+              <span className="block text-[11px]" style={{ color: p.enVivo ? 'var(--fl)' : 'var(--mut)', fontWeight: p.enVivo ? 700 : 400 }}>
+                {p.enVivo ? 'EN VIVO' : 'supuesto'}
+              </span>
+            </>
+          )
         ) : p.estado === 'en_curso' ? (
           <span className="block text-[11px] font-bold mt-0.5" style={{ color: 'var(--fl)' }}>EN VIVO</span>
         ) : null}
@@ -166,8 +188,8 @@ export default function NflTablaCompleta({ simulacro, aviso }: { simulacro?: Tab
             <NflEscudo nombre={pick.ganador} logo={logoDe(pick.ganador, logo)} size={24} />
             <span className="flex items-center gap-1 text-[11px] font-semibold whitespace-nowrap">
               {pick.rango}{!p.cerrado && ' 🔒'}
-              {p.estado === 'finalizado' && (
-                <span className="rounded px-1 font-bold" style={chipPuntos(pick.total)}>{pick.total}</span>
+              {(p.estado === 'finalizado' || p.supuesto) && (
+                <span className="rounded px-1 font-bold" style={(p.supuesto ? chipSupuesto : chipPuntos)(pick.total)}>{pick.total}</span>
               )}
             </span>
           </span>
@@ -188,7 +210,7 @@ export default function NflTablaCompleta({ simulacro, aviso }: { simulacro?: Tab
       </div>
       {aviso}
       <p className="text-[12px] px-1" style={{ color: 'var(--mut)' }}>
-        Los pronósticos de los demás se ven cuando cierra cada partido. Puntos: <strong>2</strong> ganador y rango, <strong>1</strong> solo ganador, <strong>0</strong> si falla el ganador, aunque el rango coincida. Campeón: <strong>+{NFL_BONO_CAMPEON}</strong> al final. Solo compiten los pagados.
+        {!simulacro && 'Los pronósticos de los demás se ven cuando cierra cada partido. '}Puntos: <strong>2</strong> ganador y rango, <strong>1</strong> solo ganador, <strong>0</strong> si falla el ganador, aunque el rango coincida. Campeón: <strong>+{NFL_BONO_CAMPEON}</strong> al final. Solo compiten los pagados.
       </p>
 
       {error && (
@@ -229,7 +251,7 @@ export default function NflTablaCompleta({ simulacro, aviso }: { simulacro?: Tab
                 <thead>
                   <tr>
                     <th scope="col" className="nfl-fija px-2 py-2 text-left">
-                      <span className="flex justify-between text-[12px] font-bold"><span># Jugador</span><span>PTS</span></span>
+                      <span className="flex justify-between text-[12px] font-bold"><span># Jugador</span><span>{simulacro ? 'TOTAL' : 'PTS'}</span></span>
                     </th>
                     {finalizados.map(encabezadoPartido)}
                     <th scope="col" data-col="total-medio" className="px-1 py-2 font-display text-[20px]" style={estiloTotal}>
@@ -242,7 +264,10 @@ export default function NflTablaCompleta({ simulacro, aviso }: { simulacro?: Tab
                     </th>
                     <th scope="col" data-col="total-final" className="px-1 py-2 font-display text-[20px]" style={estiloTotal}>
                       TOTAL
-                      <span className="block text-[11px]">{tabla.campeonReal ? `+${NFL_BONO_CAMPEON} incluido` : 'va así'}</span>
+                      <span className="block text-[11px]">
+                        {simulacro ? (tabla.terminado ? 'final' : 'si acabara hoy')
+                          : tabla.campeonReal ? `+${NFL_BONO_CAMPEON} incluido` : 'va así'}
+                      </span>
                     </th>
                   </tr>
                 </thead>
@@ -277,9 +302,12 @@ export default function NflTablaCompleta({ simulacro, aviso }: { simulacro?: Tab
                                 {nombreCortoNfl(u.campeon)}
                               </span>
                               {tabla.campeonReal && (
-                                <span className="rounded px-1 text-[11px] font-bold" style={chipPuntos(u.campeonPts > 0 ? 2 : 0)}>
+                                <span className="rounded px-1 text-[11px] font-bold" style={(u.campeonSupuesto ? chipSupuesto : chipPuntos)(u.campeonPts > 0 ? 2 : 0)}>
                                   {u.campeonPts > 0 ? `+${u.campeonPts}` : '0'}
                                 </span>
+                              )}
+                              {tabla.campeonReal && u.campeonSupuesto && (
+                                <span className="text-[11px]" style={{ color: 'var(--mut)' }}>supuesto</span>
                               )}
                             </span>
                           ) : (
@@ -288,7 +316,11 @@ export default function NflTablaCompleta({ simulacro, aviso }: { simulacro?: Tab
                         </td>
                         <td data-col="total-final" className="px-1 py-1 font-display text-[20px]" style={estiloTotal}>
                           {u.puntos}
-                          {tabla.campeonReal && <span className="block text-[11px]">{u.puntosPartidos} + {u.campeonPts}</span>}
+                          {simulacro ? (
+                            <span className="block text-[11px] whitespace-nowrap">{u.puntosPartidos} + {u.puntosSupuestos} + {u.campeonPts}</span>
+                          ) : (
+                            tabla.campeonReal && <span className="block text-[11px]">{u.puntosPartidos} + {u.campeonPts}</span>
+                          )}
                         </td>
                       </tr>
                     );
