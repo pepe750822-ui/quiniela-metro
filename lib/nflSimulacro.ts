@@ -1,9 +1,8 @@
-// Datos inventados en memoria para revisar la Tabla completa NFL en vistas previas. No toca la base.
-import { getRangoDiferencia, NFL_RANGOS, type NflRondaId } from '@/lib/nfl';
+// «Si acabara hoy»: partidos reales terminados + supuestos, con jugadores inventados. No toca la base.
+import { getRangoDiferencia, NFL_RANGOS, NFL_TOTAL_PARTIDOS, type NflRondaId } from '@/lib/nfl';
+import { calcularPuntosNfl } from '@/lib/nflPuntos';
 import type { NflConferenciaId, NflStandingEquipo, NflStandingsRespuesta } from '@/lib/nflStandings';
 import { armarTablaNfl, type PartidoNfl, type PredNfl } from '@/lib/nflTabla';
-
-export type ModoSimulacro = 'medio' | 'final';
 
 // Quién gana (el mejor o el peor sembrado), sus puntos y los del perdedor. Primero AFC, luego NFC.
 type Resultado = ['mejor' | 'peor', number, number];
@@ -27,89 +26,192 @@ const JUGADORES: { letra: string; pagado: boolean; campeon: [NflConferenciaId, n
   { letra: 'E', pagado: false, campeon: ['NFC', 5], codigos: '1102x0' + '21x1' + '20' + '1' },
 ];
 
-// Fechas fijas en el orden de los 13 partidos.
-const FECHAS = [
-  '16T21:30', '17T01:00', '17T18:00', '17T21:30', '18T01:00', '18T21:00',
-  '23T21:30', '24T01:00', '24T20:00', '24T23:30',
-  '31T20:00', '31T23:30',
-].map(f => `2027-01-${f}:00Z`).concat('2027-02-14T23:30:00Z');
+const RONDAS: NflRondaId[] = ['WC', 'DIV', 'CONF', 'SB'];
+const CONFS: NflConferenciaId[] = ['AFC', 'NFC'];
+// Cruces por conferencia (el SB es uno solo) y posición del primer código de cada ronda.
+const CRUCES: Record<NflRondaId, number> = { WC: 3, DIV: 2, CONF: 1, SB: 1 };
+const INICIO: Record<NflRondaId, number> = { WC: 0, DIV: 6, CONF: 10, SB: 12 };
 
-/** Los cruces salen de la siembra; marcadores, jugadores y pronósticos son inventados. */
-export function simularTablaNfl(modo: ModoSimulacro, siembra: NflStandingsRespuesta) {
-  const jugados = modo === 'final' ? FECHAS.length : 6;
-  const partidos: PartidoNfl[] = [];
-  const marcadores: [number, number][] = [];
+const porDefinir = (nombre: string) => !nombre || nombre.trim().toLowerCase().startsWith('por definir');
+const porFecha = (a: PartidoNfl, b: PartidoNfl) => Date.parse(a.fecha_hora) - Date.parse(b.fecha_hora);
+const porRonda = (a: PartidoNfl, b: PartidoNfl) =>
+  RONDAS.indexOf(a.grupo as NflRondaId) - RONDAS.indexOf(b.grupo as NflRondaId) || porFecha(a, b);
 
-  // Agrega el partido (local el mejor sembrado) y devuelve a quien lo gana.
-  const jugar = (grupo: NflRondaId, mejor: NflStandingEquipo, peor: NflStandingEquipo, [gana, pg, pp]: Resultado) => {
-    const i = partidos.length;
-    const final = i < jugados;
-    const [gl, gv] = gana === 'mejor' ? [pg, pp] : [pp, pg];
-    marcadores.push([gl, gv]);
-    partidos.push({
-      id: `sim-${i + 1}`,
-      grupo,
-      equipo_local: mejor.nombre,
-      equipo_visitante: peor.nombre,
-      goles_local: final ? gl : null,
-      goles_visitante: final ? gv : null,
-      estado: final ? 'finalizado' : 'pendiente',
-      clasificado: null,
-      fecha_hora: FECHAS[i],
+interface Cruce {
+  fila: PartidoNfl;
+  equipos: NflStandingEquipo[]; // [mejor, peor]
+}
+
+/** Arma el cuadro: lo real terminado manda y lo demás se supone. */
+export function simularTablaNfl(siembra: NflStandingsRespuesta, reales: PartidoNfl[]) {
+  const todos = siembra.conferencias.flatMap(c => c.equipos);
+  const porNombre = new Map(todos.map(e => [e.nombre, e]));
+  const semilla = (conf: NflConferenciaId, n: number) => todos.find(e => e.conferencia === conf && e.posicion === n);
+
+  const armados = new Map<string, {
+    juego: PartidoNfl; codigo: number; real: boolean; enVivo: boolean;
+    ganador: string; perdedor: string; rango: string;
+  }>();
+
+  // Equipos vivos por conferencia (en el SB, un solo grupo con los dos campeones).
+  let vivos = CONFS.map(conf => [2, 3, 4, 5, 6, 7].flatMap(n => semilla(conf, n) ?? []));
+
+  for (const ronda of RONDAS) {
+    const k = CRUCES[ronda];
+    const esSB = ronda === 'SB';
+    // En el SB "mejor" es el de la NFC.
+    const orden = (a: NflStandingEquipo, b: NflStandingEquipo) =>
+      esSB ? (a.conferencia === 'NFC' ? -1 : 1) : a.posicion - b.posicion;
+    const usados = new Set<string>();
+    const cruces: Cruce[][] = vivos.map(() => []);
+    const libres: PartidoNfl[] = [];
+
+    for (const fila of reales.filter(p => p.grupo === ronda).sort(porFecha)) {
+      if (porDefinir(fila.equipo_local) || porDefinir(fila.equipo_visitante)) {
+        if (fila.estado !== 'finalizado') libres.push(fila);
+        continue;
+      }
+      const local = porNombre.get(fila.equipo_local);
+      const visitante = porNombre.get(fila.equipo_visitante);
+      if (!local || !visitante || local === visitante) continue;
+      if ((local.conferencia === visitante.conferencia) === esSB) continue;
+      if (usados.has(local.nombre) || usados.has(visitante.nombre)) continue;
+      const grupo = cruces[esSB ? 0 : CONFS.indexOf(local.conferencia)];
+      if (grupo.length >= k) continue;
+      usados.add(local.nombre).add(visitante.nombre);
+      grupo.push({ fila, equipos: [local, visitante].sort(orden) });
+    }
+
+    // Los vivos que sobran se cruzan mejor contra peor en las filas «Por definir».
+    vivos.forEach((equipos, g) => {
+      if (equipos.length !== 2 * k) return;
+      const sobran = equipos.filter(e => !usados.has(e.nombre)).sort(orden);
+      while (cruces[g].length < k && sobran.length >= 2 && libres.length) {
+        const mejor = sobran.shift()!;
+        const peor = sobran.pop()!;
+        cruces[g].push({
+          fila: { ...libres.shift()!, equipo_local: mejor.nombre, equipo_visitante: peor.nombre },
+          equipos: [mejor, peor],
+        });
+      }
     });
-    return gana === 'mejor' ? mejor : peor;
-  };
 
-  const equipo = (conf: NflConferenciaId, semilla: number) =>
-    siembra.conferencias.find(c => c.id === conf)!.equipos.find(e => e.posicion === semilla)!;
-  const confs: NflConferenciaId[] = ['AFC', 'NFC'];
+    const ganadores = cruces.map((grupo, g) => grupo
+      .sort((a, b) => orden(a.equipos[0], b.equipos[0]))
+      .flatMap(({ fila, equipos: [mejor, peor] }, i) => {
+        const [gana, pg, pp] = ronda === 'WC' ? COMODIN[g][i]
+          : ronda === 'DIV' ? DIVISIONAL[g][i]
+          : ronda === 'CONF' ? CONFERENCIA[g]
+          : SUPER_BOWL;
+        const [ganador, perdedor] = gana === 'mejor' ? [mejor, peor] : [peor, mejor];
+        const [gl, gv] = ganador.nombre === fila.equipo_local ? [pg, pp] : [pp, pg];
+        const real = fila.estado === 'finalizado' && fila.goles_local != null && fila.goles_visitante != null;
+        const juego = real
+          ? fila
+          : { ...fila, goles_local: gl, goles_visitante: gv, estado: 'finalizado', clasificado: null };
+        armados.set(fila.id, {
+          juego,
+          codigo: INICIO[ronda] + g * k + i,
+          real,
+          enVivo: fila.estado === 'en_curso',
+          ganador: ganador.nombre,
+          perdedor: perdedor.nombre,
+          rango: getRangoDiferencia(gl, gv)!,
+        });
+        const avanza = porNombre.get(calcularPuntosNfl(juego, null).ganador ?? '');
+        return avanza ?? [];
+      }));
 
-  const comodin = confs.map((conf, c) => ([[2, 7], [3, 6], [4, 5]] as const).map(
-    ([alta, baja], i) => jugar('WC', equipo(conf, alta), equipo(conf, baja), COMODIN[c][i])));
-  // Se vuelve a sembrar: la 1 contra el peor que siga vivo y los otros dos entre sí.
-  const divisional = confs.map((conf, c) => {
-    const [a, b, peor] = [...comodin[c]].sort((x, y) => x.posicion - y.posicion);
-    return [
-      jugar('DIV', equipo(conf, 1), peor, DIVISIONAL[c][0]),
-      jugar('DIV', a, b, DIVISIONAL[c][1]),
-    ];
+    if (ronda === 'WC') vivos = CONFS.map((conf, c) => [...(semilla(conf, 1) ? [semilla(conf, 1)!] : []), ...ganadores[c]]);
+    else if (ronda === 'CONF') vivos = [ganadores.flat()];
+    else vivos = ganadores;
+  }
+
+  const filas = reales.filter(p => RONDAS.includes(p.grupo as NflRondaId)).sort(porFecha);
+  const juegos = filas.map(p => armados.get(p.id)?.juego ?? {
+    ...p,
+    equipo_local: 'Por definir',
+    equipo_visitante: 'Por definir',
+    goles_local: null,
+    goles_visitante: null,
+    estado: 'pendiente',
+    clasificado: null,
   });
-  const [afc, nfc] = divisional.map((vivos, c) => {
-    const [a, b] = [...vivos].sort((x, y) => x.posicion - y.posicion);
-    return jugar('CONF', a, b, CONFERENCIA[c]);
-  });
-  jugar('SB', nfc, afc, SUPER_BOWL);
 
-  const predicciones: PredNfl[] = JUGADORES.flatMap(j => partidos.map((p, i) => {
-    const codigo = j.codigos[i];
-    const [gl, gv] = marcadores[i];
-    const [ganador, perdedor] = gl > gv
-      ? [p.equipo_local, p.equipo_visitante]
-      : [p.equipo_visitante, p.equipo_local];
-    const rango = getRangoDiferencia(gl, gv)!;
+  const predicciones: PredNfl[] = JUGADORES.flatMap(j => Array.from(armados, ([id, a]) => {
+    const codigo = j.codigos[a.codigo];
     return {
       user_id: `sim-${j.letra}`,
-      partido_id: p.id,
-      clasificado_pred: codigo === '2' || codigo === '1' ? ganador : perdedor,
-      como_termina_pred: codigo === '2' || codigo === '0' ? rango : NFL_RANGOS.find(r => r !== rango)!,
+      partido_id: id,
+      clasificado_pred: codigo === '2' || codigo === '1' ? a.ganador : a.perdedor,
+      como_termina_pred: codigo === '2' || codigo === '0' ? a.rango : NFL_RANGOS.find(r => r !== a.rango)!,
     };
   }));
 
+  // Sin fecha límite: los jugadores son inventados y todo se puede ver.
   const tabla = armarTablaNfl({
     participaciones: JUGADORES.map(j => ({ user_id: `sim-${j.letra}`, pagado: j.pagado })),
-    partidos,
+    partidos: juegos,
     predicciones,
-    picksCampeon: JUGADORES.map(j => ({ user_id: `sim-${j.letra}`, equipo: equipo(...j.campeon).nombre })),
+    picksCampeon: JUGADORES.flatMap(j => {
+      const equipo = semilla(...j.campeon)?.nombre;
+      return equipo ? [{ user_id: `sim-${j.letra}`, equipo }] : [];
+    }),
     jugadores: JUGADORES.map(j => ({ id: `sim-${j.letra}`, nombre: `Ejemplo ${j.letra}`, apodo: null })),
     solicitante: null,
-    ahora: Date.parse(modo === 'final' ? '2027-02-15T12:00:00Z' : '2027-01-19T12:00:00Z'),
+    ahora: Infinity,
   });
 
-  // Son datos inventados: también se muestran los pronósticos de partidos abiertos.
-  for (const pred of predicciones) {
-    const pick = tabla.partidos.find(p => p.id === pred.partido_id)!.picks[pred.user_id];
-    pick.ganador = pred.clasificado_pred;
-    pick.rango = pred.como_termina_pred;
+  const partidos = tabla.partidos.map(p => {
+    const a = armados.get(p.id);
+    const real = a?.real ?? false;
+    const enVivo = !real && (a?.enVivo ?? false);
+    return {
+      ...p,
+      estado: real ? 'finalizado' : enVivo ? 'en_curso' : 'pendiente',
+      cerrado: Boolean(a),
+      esFinal: real,
+      supuesto: !real,
+      enVivo,
+    };
+  });
+
+  const superBowl = partidos.find(p => p.grupo === 'SB');
+  const campeonSupuesto = superBowl?.supuesto ?? true;
+  const participantes = tabla.participantes.map(u => {
+    const suma = (supuesto: boolean) => partidos.reduce(
+      (total, p) => total + (p.supuesto === supuesto ? p.picks[u.user_id].total : 0), 0);
+    return { ...u, puntosPartidos: suma(false), puntosSupuestos: suma(true), campeonSupuesto };
+  });
+
+  const finalizados = partidos.filter(p => !p.supuesto).length;
+  return { ...tabla, partidos, participantes, finalizados, terminado: finalizados === NFL_TOTAL_PARTIDOS };
+}
+
+export type TablaSimulacroNfl = ReturnType<typeof simularTablaNfl>;
+
+/**
+ * Solo vistas previas: da por terminados los primeros `n` partidos con marcadores
+ * de prueba, para revisar cómo se mueve la tabla.
+ */
+export function avancePrueba(siembra: NflStandingsRespuesta, reales: PartidoNfl[], n: number) {
+  let actuales = reales;
+  for (let i = 0; i < n; i++) {
+    const p = simularTablaNfl(siembra, actuales).partidos.sort(porRonda)[i];
+    if (!p?.supuesto || p.goles_local == null || p.goles_visitante == null) continue;
+    let [gl, gv] = [p.goles_local, p.goles_visitante];
+    // Unos cambian de ganador, otros de diferencia y algunos salen como se supuso.
+    if (i % 2 === 0) [gl, gv] = [gv, gl];
+    else if (i % 4 === 1) [gl, gv] = gl > gv ? [gl + 10, gv] : [gl, gv + 10];
+    actuales = actuales.map(f => f.id !== p.id ? f : {
+      ...f,
+      equipo_local: p.equipo_local,
+      equipo_visitante: p.equipo_visitante,
+      goles_local: gl,
+      goles_visitante: gv,
+      estado: 'finalizado',
+      clasificado: null,
+    });
   }
-  return tabla;
+  return actuales;
 }
