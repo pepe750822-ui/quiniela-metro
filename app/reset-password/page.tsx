@@ -93,7 +93,7 @@ export default function ResetPasswordPage() {
       <div className="relative z-10 w-full max-w-sm space-y-6">
         {/* Header */}
         <div className="text-center">
-          <img src="/icons/icon-192.png" alt="Quiniela Metro" className="w-20 h-20 rounded-2xl mx-auto mb-3 shadow-lg shadow-orange-500/30" />
+          <img src="/icons/icon-192-v4.png" alt="Quiniela Metro" className="w-20 h-20 rounded-2xl mx-auto mb-3 shadow-lg shadow-orange-500/30" />
           <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '2.5rem', color: 'var(--ink)', lineHeight: 1, letterSpacing: '0.05em' }}>
             NUEVA CONTRASEÑA
           </h1>

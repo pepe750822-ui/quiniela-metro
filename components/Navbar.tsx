@@ -53,15 +53,20 @@ export default function Navbar() {
               <span
                 className="flex items-center justify-center rounded-[9px] transition-transform duration-200"
                 style={{
-                  width: 32, height: 32, background: pictos[icon].color, color: '#fff',
+                  width: 32, height: 32, background: icon === 'nfl' ? 'transparent' : pictos[icon].color, color: '#fff',
                   boxShadow: active ? '0 0 0 2px var(--sf), 0 0 0 4px var(--ink)' : pictos[icon].borde ? `inset 0 0 0 1px ${pictos[icon].borde}` : 'none',
                   transform: active ? 'scale(1.06)' : 'none',
                   opacity: active || pictos[icon].borde ? 1 : 0.82,
                 }}
               >
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  {pictos[icon].d}
-                </svg>
+                {icon === 'nfl' ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src="/icons/nfl-escudo-v1.png" alt="" width={22} height={22} style={{ width: 22, height: 22, objectFit: 'contain', display: 'block' }} />
+                ) : (
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    {pictos[icon].d}
+                  </svg>
+                )}
               </span>
               <span className="text-[12px] leading-none"
                 style={{ color: active ? 'var(--ink)' : 'var(--mut)', fontWeight: active ? 700 : 600 }}>
