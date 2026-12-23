@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import TrenMetro from './TrenMetro';
 
-export type AccionMetrin = 'trofeo' | 'lapiz' | 'lupa' | 'reloj' | 'balon' | 'saluda' | 'boleto' | 'llega' | 'domina' | 'barras';
+export type AccionMetrin = 'trofeo' | 'lapiz' | 'lupa' | 'reloj' | 'balon' | 'saluda' | 'boleto' | 'llega' | 'domina' | 'ovoide' | 'anillo' | 'barras';
 
 const T = '#15120F';
 
@@ -85,6 +85,31 @@ function Utileria({ accion }: { accion: AccionMetrin }) {
           <path d="M12 7.5V2.5M16.3 10.6l4.6-1.5M14.7 15.6l2.9 4M9.3 15.6l-2.9 4M7.7 10.6 3.1 9.1" stroke={T} strokeWidth="1.4" />
         </svg>
       );
+    case 'ovoide':
+      // Balón de americano: Metrín lanza un pase en espiral que sale, vuela en arco y regresa.
+      return (
+        <svg width="24" height="16" viewBox="0 0 24 16" className="metrin-obj metrin-pase" style={{ position: 'absolute', right: -12, top: 2 }} aria-hidden="true">
+          <path d="M1.5 8C5 1.5 19 1.5 22.5 8 19 14.5 5 14.5 1.5 8Z" fill="#8B4A22" stroke={T} strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="M5 4.6a3.6 3.6 0 0 1 0 6.8M19 4.6a3.6 3.6 0 0 0 0 6.8" fill="none" stroke="#FFFDF9" strokeWidth="1.2" />
+          <g className="metrin-espiral">
+            <path d="M8.5 8h7" stroke="#FFFDF9" strokeWidth="1.4" strokeLinecap="round" />
+            <path d="M10 6.6v2.8M12 6.6v2.8M14 6.6v2.8" stroke="#FFFDF9" strokeWidth="1.1" strokeLinecap="round" />
+          </g>
+        </svg>
+      );
+    case 'anillo':
+      // Anillo de campeón: sube, brilla y suelta un destello.
+      return (
+        <svg width="26" height="28" viewBox="0 0 26 28" className="metrin-obj metrin-anillo" style={{ position: 'absolute', right: -12, top: -12 }} aria-hidden="true">
+          <ellipse cx="13" cy="19" rx="8.5" ry="7" fill="none" stroke="#F2B632" strokeWidth="3.4" />
+          <ellipse cx="13" cy="19" rx="10.2" ry="8.7" fill="none" stroke={T} strokeWidth="1" />
+          <ellipse cx="13" cy="19" rx="6.8" ry="5.3" fill="none" stroke={T} strokeWidth="1" />
+          <path d="M6 9.5h14l-2 4.5H8Z" fill="#F2B632" stroke={T} strokeWidth="1.3" strokeLinejoin="round" />
+          <path d="M8.5 9.5 13 4l4.5 5.5" fill="#FFE27A" stroke={T} strokeWidth="1.3" strokeLinejoin="round" />
+          <circle cx="13" cy="10.6" r="1.7" fill="#0098B8" stroke={T} strokeWidth=".8" />
+          <path className="metrin-destello" d="M22 2.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9Z" fill="#FFF6D6" stroke="#F2B632" strokeWidth=".6" />
+        </svg>
+      );
     case 'llega':
       return (
         <svg width="22" height="18" viewBox="0 0 22 18" className="metrin-obj metrin-humo" style={{ position: 'absolute', right: -14, top: -6 }} aria-hidden="true">
@@ -115,6 +140,8 @@ const movimiento: Record<AccionMetrin, string> = {
   llega: 'metrin-llega',
   domina: 'metrin-cabecea',
   barras: 'metrin-grafica',
+  ovoide: 'metrin-lanza',
+  anillo: 'metrin-festeja',
 };
 
 /** Metrín con su objeto de la ventana. */
@@ -124,7 +151,7 @@ export function MetrinFigura({ accion, size = 48 }: { accion: AccionMetrin; size
       <span className={`block ${movimiento[accion]}`} style={{ width: size, height: size }}>
         <TrenMetro size={size} />
       </span>
-      <span className="absolute left-0 top-0" style={{ width: 48, height: 48, transform: `scale(${size / 48})`, transformOrigin: '0 0' }}>
+      <span className="absolute left-0 top-0" style={{ zIndex: 1, width: 48, height: 48, transform: `scale(${size / 48})`, transformOrigin: '0 0' }}>
         <Utileria accion={accion} />
       </span>
     </span>

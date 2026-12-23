@@ -1,0 +1,123 @@
+/* NFL — héroe de estadio, sprites, reveal y barra de guardado (solo /nfl y /nfl/tabla). */
+
+#pronosticos, #ranking, #siembra, #cruces, #campeon { scroll-margin-top: 12px; }
+
+/* ── Héroe ─────────────────────────────────────────── */
+.nfl-hero {
+  --px: 0; --py: 0; --sy: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 20px;
+  min-height: min(660px, calc(100svh - 100px));
+  background: #07090D;
+  color: #F7F3E8;
+  display: flex;
+  flex-direction: column;
+}
+.nfl-capa { position: absolute; inset: -16px; pointer-events: none; will-change: transform; }
+.nfl-cielo {
+  z-index: -6;
+  background:
+    radial-gradient(120% 60% at 50% 70%, rgba(40, 90, 130, .35), transparent 70%),
+    linear-gradient(#07090D, #0C121C 60%, #07090D);
+  transform: translate3d(calc(var(--px) * 3px), calc(var(--py) * 3px), 0);
+}
+.nfl-torres { z-index: -5; transform: translate3d(calc(var(--px) * 7px), calc(var(--py) * 5px + var(--sy) * .10px), 0); }
+.nfl-torre { position: absolute; top: 26px; width: 58px; }
+.nfl-torre-i { left: 22px; }
+.nfl-torre-d { right: 22px; }
+.nfl-focos {
+  height: 26px; border-radius: 4px; background-color: #171D28;
+  background-image: radial-gradient(circle, #FFF8DC 0 3px, rgba(255, 244, 190, .45) 4px, transparent 6px);
+  background-size: 14px 13px;
+  box-shadow: 0 0 34px 8px rgba(255, 240, 190, .28);
+}
+.nfl-poste { width: 4px; height: 190px; margin: 0 auto; background: linear-gradient(#2A3342, transparent); }
+.nfl-haz {
+  position: absolute; top: 14px; left: -71px; width: 200px; height: 420px;
+  background: linear-gradient(rgba(255, 244, 200, .20), transparent 80%);
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+  transform-origin: 50% 0;
+}
+.nfl-torre-i .nfl-haz { transform: rotate(-22deg); }
+.nfl-torre-d .nfl-haz { transform: rotate(22deg); }
+.nfl-gradas {
+  z-index: -4;
+  transform: translate3d(calc(var(--px) * 11px), calc(var(--py) * 6px + var(--sy) * .07px), 0);
+}
+.nfl-gradas::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 42%; height: 22%;
+  background:
+    radial-gradient(circle, rgba(242, 182, 50, .55) 0 1px, transparent 1.6px) 0 0 / 17px 11px,
+    radial-gradient(circle, rgba(180, 210, 255, .40) 0 1px, transparent 1.6px) 8px 5px / 23px 13px,
+    repeating-linear-gradient(#121824 0 9px, #0B0F17 9px 12px);
+  clip-path: polygon(0 0, 18% 34%, 82% 34%, 100% 0, 100% 100%, 0 100%);
+}
+.nfl-campo {
+  z-index: -3; perspective: 340px;
+  transform: translate3d(calc(var(--px) * 15px), calc(var(--sy) * .04px), 0);
+}
+.nfl-cesped {
+  position: absolute; left: -35%; right: -35%; bottom: 0; height: 66%;
+  transform: rotateX(56deg); transform-origin: 50% 100%;
+  background:
+    repeating-linear-gradient(transparent 0 33px, rgba(255, 255, 255, .5) 33px 35px),
+    repeating-linear-gradient(90deg, transparent 0 24%, rgba(255, 255, 255, .22) 24% 24.5%, transparent 24.5% 50%),
+    repeating-linear-gradient(#11522F 0 70px, #0E4628 70px 140px);
+}
+.nfl-velo {
+  position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background: linear-gradient(transparent 45%, rgba(7, 9, 13, .35) 68%, rgba(7, 9, 13, .88));
+}
+.nfl-confeti { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+
+.nfl-escena { position: relative; flex: 1; min-height: 190px; perspective: 600px; }
+.nfl-anillo { position: absolute; left: 50%; top: 50%; width: 124px; height: 124px; margin: -68px 0 0 -62px; object-fit: cover; border-radius: 50%; box-shadow: 0 0 34px rgba(242, 182, 50, .45); animation: nflGira 7s ease-in-out infinite; }
+@keyframes nflGira { 0%, 100% { transform: rotateY(-38deg); } 50% { transform: rotateY(38deg) translateY(-6px); } }
+.nfl-trofeo {
+  position: absolute; right: 10px; bottom: 2px; width: 88px; height: 124px;
+  background: url('/assets/nfl/trofeo-3d.webp') center bottom / contain no-repeat;
+  transform: translate3d(calc(var(--px) * 20px), calc(var(--py) * 9px), 0);
+}
+.nfl-balon {
+  position: absolute; left: 12px; top: 14px; width: 72px; height: 72px;
+  background: url('/assets/nfl/balon-3d.webp') 0 0 / 1728px 72px no-repeat;
+  animation: nflBalon 1.6s steps(24) infinite;
+}
+@keyframes nflBalon { to { background-position-x: -1728px; } }
+.nfl-metrin { position: absolute; left: 20px; bottom: 6px; transform: translate3d(calc(var(--px) * 24px), calc(var(--py) * 10px), 0); }
+
+.nfl-ancla, .nfl-cta {
+  min-height: 44px; display: flex; align-items: center; justify-content: center;
+  border-radius: 12px; font-size: 13px; font-weight: 700; text-align: center;
+}
+.nfl-ancla { background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .22); color: #F7F3E8; }
+.nfl-cta { background: #F2B632; color: #1A1203; }
+
+/* ── Entrada corta al hacer scroll (sin JS; sin soporte se ve normal) ── */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .nfl-reveal { animation: nflReveal linear both; animation-timeline: view(); animation-range: entry 0% entry 90px; }
+  }
+}
+@keyframes nflReveal { from { transform: translateY(18px); } to { transform: none; } }
+
+/* ── Barra de guardado sobre la navegación inferior ── */
+.nfl-guardar {
+  position: fixed; left: 0; right: 0; z-index: 45;
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  padding: 0 16px;
+}
+
+/* ── Tabla completa ── */
+.nfl-matriz { border-collapse: separate; border-spacing: 0; }
+.nfl-matriz th, .nfl-matriz td { border-bottom: 1px solid var(--ln); border-right: 1px solid var(--ln); }
+.nfl-matriz thead th { position: sticky; top: 0; z-index: 2; background: var(--sf); }
+.nfl-matriz .nfl-fija { position: sticky; left: 0; z-index: 3; width: 148px; min-width: 148px; max-width: 148px; background: var(--sf); border-right: 2px solid var(--br); }
+.nfl-matriz thead .nfl-fija { z-index: 4; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nfl-anillo, .nfl-balon { animation: none; }
+  .nfl-capa, .nfl-metrin, .nfl-trofeo { transform: none; }
+}

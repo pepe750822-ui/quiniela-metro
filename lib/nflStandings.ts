@@ -67,8 +67,15 @@ export interface NflStandingsData {
   comodines: NflComodin[];
 }
 
+export type NflOrigen = 'espn' | 'respaldo' | 'manual' | 'fija';
+
 export interface NflStandingsRespuesta extends NflStandingsData {
   ok: boolean;
+  origen: NflOrigen;
+  /** true mientras algún equipo lleve menos de 17 juegos. */
+  provisional: boolean;
+  /** Texto para el usuario cuando los datos no vienen de ESPN en vivo. */
+  aviso?: string;
   temporada: number;
   actualizado: string;
   fuente: string;
@@ -198,6 +205,14 @@ export function parseEspnStandings(json: unknown): NflStandingsData {
     });
   }
 
+  return armarStandings(conferencias);
+}
+
+/** Arma divisiones y comodines a partir de las dos tablas de conferencia. */
+export function armarStandings(conferencias: NflConferencia[]): NflStandingsData {
+  for (const conf of conferencias) {
+    conf.equipos.sort((a, b) => a.posicion - b.posicion || b.ganados - a.ganados);
+  }
   conferencias.sort((a, b) => (a.id === 'AFC' ? -1 : 1) - (b.id === 'AFC' ? -1 : 1));
 
   // Tabla divisional: el orden lo manda el seed de conferencia de ESPN
@@ -221,4 +236,135 @@ export function parseEspnStandings(json: unknown): NflStandingsData {
   });
 
   return { conferencias, divisiones, comodines };
+}
+
+export const NFL_JUEGOS_TEMPORADA = 17;
+
+/** Une los datos con su procedencia; calcula `provisional` y `clasificados`. */
+export function armarRespuesta(
+  data: NflStandingsData,
+  meta: { temporada: number; actualizado: string; fuente: string; origen: NflOrigen; aviso?: string },
+): NflStandingsRespuesta {
+  const todos = data.conferencias.flatMap(c => c.equipos);
+  return {
+    ok: true,
+    ...meta,
+    provisional: todos.some(e => e.ganados + e.perdidos + e.empatados < NFL_JUEGOS_TEMPORADA),
+    ...data,
+    clasificados: todos.filter(e => e.clasificado),
+  };
+}
+
+/** ESPN sano: exactamente AFC y NFC con 16 equipos cada una. */
+export function standingsCompletos(data: { conferencias: NflConferencia[] }): boolean {
+  const c = data.conferencias;
+  return Array.isArray(c) && c.length === 2
+    && new Set(c.map(x => x.id)).size === 2
+    && c.every(x => x.equipos?.length === 16);
+}
+
+/** Fecha y hora del centro de México. */
+export function formatoCorte(iso: string): string {
+  return new Date(iso).toLocaleString('es-MX', {
+    timeZone: 'America/Mexico_City',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export type NflEstadoEquipo = 'clasificado' | 'pelea' | 'eliminado';
+
+export interface NflCapturaEquipo {
+  nombre: string;
+  posicion: number;
+  ganados: number;
+  perdidos: number;
+  empatados: number;
+  estado: NflEstadoEquipo;
+}
+
+export const estadoEquipo = (e: NflStandingEquipo): NflEstadoEquipo =>
+  e.clasificado ? 'clasificado' : e.eliminado ? 'eliminado' : 'pelea';
+
+/**
+ * Valida la captura manual del admin y reconstruye las tablas.
+ * `catalogo` aporta nombre corto, abreviatura y logo de los 32 equipos.
+ */
+export function validarSiembraManual(
+  entrada: unknown,
+  catalogo: NflStandingEquipo[],
+): { ok: true; data: NflStandingsData } | { ok: false; error: string } {
+  const mal = (error: string) => ({ ok: false as const, error });
+  if (!Array.isArray(entrada) || entrada.length !== 32) return mal('Se necesitan los 32 equipos.');
+
+  const porNombre = new Map(catalogo.map(e => [e.nombre, e]));
+  const vistos = new Set<string>();
+  const equipos: NflStandingEquipo[] = [];
+
+  for (const fila of entrada as Partial<NflCapturaEquipo>[]) {
+    const nombre = typeof fila?.nombre === 'string' ? fila.nombre : '';
+    const base = porNombre.get(nombre);
+    const division = NFL_DIVISION_POR_EQUIPO[nombre];
+    if (!base || !division) return mal(`Equipo desconocido: ${nombre || '(sin nombre)'}`);
+    if (vistos.has(nombre)) return mal(`Equipo repetido: ${nombre}`);
+    vistos.add(nombre);
+
+    const { posicion, ganados, perdidos, empatados, estado } = fila as NflCapturaEquipo;
+    if (!Number.isInteger(posicion) || posicion < 1 || posicion > 16) {
+      return mal(`${nombre}: la semilla debe ser un entero de 1 a 16.`);
+    }
+    if (![ganados, perdidos, empatados].every(n => Number.isInteger(n) && n >= 0 && n <= NFL_JUEGOS_TEMPORADA)) {
+      return mal(`${nombre}: G, P y E deben ser enteros de 0 a 17.`);
+    }
+    const jugados = ganados + perdidos + empatados;
+    if (jugados > NFL_JUEGOS_TEMPORADA) return mal(`${nombre}: G + P + E no puede pasar de 17.`);
+    if (!['clasificado', 'pelea', 'eliminado'].includes(estado)) return mal(`${nombre}: estado no válido.`);
+
+    const winPct = jugados > 0 ? (ganados + empatados / 2) / jugados : 0;
+    equipos.push({
+      posicion,
+      nombre,
+      nombreCorto: base.nombreCorto,
+      abreviatura: base.abreviatura,
+      logo: base.logo,
+      conferencia: division.startsWith('AFC') ? 'AFC' : 'NFC',
+      ganados,
+      perdidos,
+      empatados,
+      record: `${ganados}-${perdidos}${empatados > 0 ? `-${empatados}` : ''}`,
+      porcentaje: winPct.toFixed(3).replace(/^0/, ''),
+      diferencia: '—',
+      racha: '—',
+      division,
+      divisionRecord: '—',
+      divisionPosicion: 0,
+      comodinPosicion: null,
+      clasificado: estado === 'clasificado',
+      eliminado: estado === 'eliminado',
+      nota: estado === 'clasificado' ? 'Clasificado a playoffs'
+        : estado === 'eliminado' ? 'Eliminado' : 'En la pelea',
+      clinchPlayoffDate: null,
+      clinchDivisionDate: null,
+      winPct,
+      diff: 0,
+    });
+  }
+
+  const conferencias: NflConferencia[] = [];
+  for (const id of ['AFC', 'NFC'] as const) {
+    const lista = equipos.filter(e => e.conferencia === id);
+    if (new Set(lista.map(e => e.posicion)).size !== 16) return mal(`${id}: hay semillas repetidas.`);
+    const lideres = new Set(lista.filter(e => e.posicion <= 4).map(e => e.division));
+    if (lideres.size !== 4) return mal(`${id}: las semillas 1 a 4 deben ser una por división.`);
+    conferencias.push({
+      id,
+      nombre: id === 'AFC' ? 'American Football Conference' : 'National Football Conference',
+      equipos: lista,
+    });
+  }
+
+  return { ok: true, data: armarStandings(conferencias) };
 }

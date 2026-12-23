@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import Encabezado from '@/components/ui/Encabezado';
+import NflSiembraAdmin from '@/components/NflSiembraAdmin';
 import { supabase } from '@/lib/supabase';
 import {
   NFL_CUOTA,
@@ -407,7 +408,11 @@ export default function AdminNflPage() {
     })));
 
     try {
-      const res = await fetch('/api/nfl/leaderboard');
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch('/api/nfl/leaderboard', {
+        cache: 'no-store',
+        headers: session ? { Authorization: `Bearer ${session.access_token}` } : {},
+      });
       const json = await res.json();
       setLideres((json.lideres as LiderNfl[]) ?? []);
     } catch {
@@ -618,6 +623,8 @@ export default function AdminNflPage() {
           </div>
         </div>
       </section>
+
+      <NflSiembraAdmin />
 
       <section>
         <h2 className="senal mb-2" style={{ color: 'var(--mut)' }}>Pagos / inscripciones</h2>

@@ -1,6 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
-import { NFL_BONO_CAMPEON, NFL_JORNADA, NFL_TEMPORADA, getRangoDiferencia } from '@/lib/nfl';
+import { NFL_BONO_CAMPEON, NFL_JORNADA, NFL_TEMPORADA } from '@/lib/nfl';
+import { calcularPuntosNfl } from '@/lib/nflPuntos';
+
+export const dynamic = 'force-dynamic';
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -41,6 +44,7 @@ export async function GET() {
           .from('quiniela_predicciones')
           .select('user_id, partido_id, clasificado_pred, como_termina_pred')
           .in('partido_id', ids)
+          .is('quiniela_extra_id', null)
       : Promise.resolve({ data: [] }),
     supabaseAdmin
       .from('quiniela_prediccion_campeon_lc')
@@ -61,19 +65,9 @@ export async function GET() {
   for (const pred of (preds ?? []) as PredNfl[]) {
     const partido = partidosMap.get(pred.partido_id);
     partidosPorUsuario.set(pred.user_id, (partidosPorUsuario.get(pred.user_id) ?? 0) + 1);
-    if (!partido || partido.estado !== 'finalizado'
-      || partido.goles_local == null || partido.goles_visitante == null) {
-      continue;
-    }
-    let puntos = 0;
-    const ganador =
-      partido.goles_local > partido.goles_visitante ? partido.equipo_local
-        : partido.goles_visitante > partido.goles_local ? partido.equipo_visitante
-        : partido.clasificado;
-    if (ganador && pred.clasificado_pred === ganador) puntos += 1;
-    const rango = getRangoDiferencia(partido.goles_local, partido.goles_visitante);
-    if (rango && pred.como_termina_pred === rango) puntos += 1;
-    puntosPorUsuario.set(pred.user_id, (puntosPorUsuario.get(pred.user_id) ?? 0) + puntos);
+    if (!partido) continue;
+    const { total } = calcularPuntosNfl(partido, pred);
+    puntosPorUsuario.set(pred.user_id, (puntosPorUsuario.get(pred.user_id) ?? 0) + total);
   }
 
   const sb = listaPartidos.find(p => p.grupo === 'SB');
@@ -112,11 +106,16 @@ export async function GET() {
       puntos: (puntosPorUsuario.get(p.user_id) ?? 0) + bonusCampeon,
       pagado: p.pagado === true,
       campeon: pick,
+      campeonElegido: pick !== null,
       partidos: partidosPorUsuario.get(p.user_id) ?? 0,
     };
   });
 
-  lideres.sort((a, b) => b.puntos - a.puntos || a.nombre.localeCompare(b.nombre));
+  lideres.sort((a, b) =>
+    Number(b.pagado) - Number(a.pagado) || b.puntos - a.puntos || a.nombre.localeCompare(b.nombre));
 
-  return NextResponse.json({ ok: true, campeon, lideres });
+  return NextResponse.json(
+    { ok: true, campeon, lideres },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
 }
