@@ -60,7 +60,7 @@ const chipPuntos = (pts: number) =>
 // Columnas de total (en medio y final); --brS es opaco, sirve para el encabezado fijo.
 const estiloTotal = { minWidth: 68, background: 'var(--brS)', color: 'var(--br)' };
 
-export default function NflTablaCompleta({ simulacro }: { simulacro?: Tabla }) {
+export default function NflTablaCompleta({ simulacro, aviso }: { simulacro?: Tabla; aviso?: React.ReactNode }) {
   const { data: standings } = useNflStandings();
   const [consultada, setTabla] = useState<Tabla | null>(null);
   const [error, setError] = useState('');
@@ -186,15 +186,7 @@ export default function NflTablaCompleta({ simulacro }: { simulacro?: Tabla }) {
         <Link href="/nfl" className="inline-flex items-center min-h-[44px] text-[13px] font-bold" style={{ color: 'var(--br)' }}>← NFL</Link>
         <h1 className="font-display flex-1" style={{ fontSize: 26, color: 'var(--ink)' }}>Tabla completa</h1>
       </div>
-      {simulacro && (
-        <div className="rounded-[10px] px-3 py-2 text-[12px] font-bold" style={{ background: 'var(--flS)', color: 'var(--fl)' }}>
-          <p>Simulacro con datos inventados. No son resultados ni jugadores reales.</p>
-          <div className="flex gap-4">
-            <Link href="?simulacro=medio" className="inline-flex items-center min-h-[44px] underline">A la mitad</Link>
-            <Link href="?simulacro=final" className="inline-flex items-center min-h-[44px] underline">Con campeón</Link>
-          </div>
-        </div>
-      )}
+      {aviso}
       <p className="text-[12px] px-1" style={{ color: 'var(--mut)' }}>
         Los pronósticos de los demás se ven cuando cierra cada partido. Puntos: <strong>2</strong> ganador y rango, <strong>1</strong> solo ganador, <strong>0</strong> si falla el ganador, aunque el rango coincida. Campeón: <strong>+{NFL_BONO_CAMPEON}</strong> al final. Solo compiten los pagados.
       </p>

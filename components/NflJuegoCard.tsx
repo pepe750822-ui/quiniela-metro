@@ -65,7 +65,8 @@ interface Props {
   logoLocal: string | null;
   logoVisitante: string | null;
   favorito: boolean;
-  onFavorito: () => void;
+  /** Sin esta función no se muestra la estrella. */
+  onFavorito?: () => void;
   onDraft: (partidoId: string, draft: DraftNfl) => void;
 }
 
@@ -95,7 +96,7 @@ export function JuegoCard({
           <strong style={{ color: 'var(--ink)' }}>{titulo}</strong> · {formatearFechaCDMX(partido.fecha_hora)}
         </p>
         <div className="flex items-center gap-1 shrink-0">
-          {!sinEquipos && (
+          {!sinEquipos && onFavorito && (
             <button
               type="button"
               onClick={onFavorito}
