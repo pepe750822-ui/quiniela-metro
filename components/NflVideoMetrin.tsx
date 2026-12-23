@@ -1,5 +1,6 @@
 /**
  * Video vertical de Metrín con la actualización NFL de la Semana 15.
+ * Se genera con scripts/video-metrin (ver su README) y cambia cada martes.
  * Se inserta en /nfl como contenido normal (no modal, no sticky): no tapa
  * inscripción, tabla ni campeón. Sin autoplay; controles nativos.
  */
@@ -18,21 +19,21 @@ export default function NflVideoMetrin() {
           <h2
             id="nfl-video-metrin"
             className="font-display"
-            style={{ fontSize: 27, lineHeight: 1, color: 'var(--ink)' }}
+            style={{ fontSize: 25, lineHeight: 1, color: 'var(--ink)' }}
           >
-            Metrín te cuenta la NFL
+            Así quedan los playoffs si acabara hoy
           </h2>
         </div>
         <span
           className="rounded-full px-2 py-1 text-[10px] font-bold shrink-0"
           style={{ background: 'var(--wine-soft)', color: 'var(--wine)' }}
         >
-          21 dic 2026
+          23 dic 2026
         </span>
       </div>
 
       <p className="text-[11px] mt-1.5" style={{ color: 'var(--text-secondary)' }}>
-        Clasificados, siembra provisional y el cierre para elegir tu campeón. Video vertical de 41 s, con voz de Metrín.
+        Metrín explica resultados, clasificados, comodines, eliminados y cruces. Dura 1:30, con voz y subtítulos.
         Se reproduce solo si tocas play.
       </p>
 
@@ -42,16 +43,16 @@ export default function NflVideoMetrin() {
         controls
         playsInline
         preload="metadata"
-        poster="/videos/metrin-nfl-semana-15-poster.jpg"
-        aria-label="Video de Metrín con la actualización de la NFL de la Semana 15: clasificados, siembra provisional AFC y NFC y el recordatorio para elegir tu campeón, al corte del 21 de diciembre de 2026."
+        poster="/videos/metrin-nfl-semana-15-23dic-poster.jpg"
+        aria-label="Video de Metrín con la actualización de la NFL de la Semana 15: resultados, clasificados, siembra provisional, eliminados y cruces de playoffs, al corte del 23 de diciembre de 2026."
       >
-        <source src="/videos/metrin-nfl-semana-15-21dic.mp4" type="video/mp4" />
+        <source src="/videos/metrin-nfl-semana-15-23dic.mp4" type="video/mp4" />
         Tu navegador no puede reproducir este video.{' '}
-        <a href="/videos/metrin-nfl-semana-15-21dic.mp4">Descárgalo aquí</a>.
+        <a href="/videos/metrin-nfl-semana-15-23dic.mp4">Descárgalo aquí</a>.
       </video>
 
       <p className="text-[10px] mt-2 text-center" style={{ color: 'var(--mut)' }}>
-        Al corte del 21 dic 2026. Datos de ESPN.
+        Semana 15 completa, al corte del 23 dic 2026. Provisional hasta la Semana 18. Fuentes: NFL.com y CBS Sports.
       </p>
 
       <details className="mt-2">
@@ -59,10 +60,12 @@ export default function NflVideoMetrin() {
           Resumen de lo que muestra el video
         </summary>
         <div className="text-[10px] leading-snug mt-1 space-y-1" style={{ color: 'var(--text-secondary)' }}>
-          <p><strong>Clasificados a playoffs:</strong> Bills 12-2, Jaguars 10-4, 49ers 13-1 y Panthers 8-6.</p>
-          <p><strong>Siembra provisional AFC 1-7:</strong> Bills*, Broncos, Jaguars*, Bengals, Chiefs, Steelers y Browns.</p>
-          <p><strong>Siembra provisional NFC 1-7:</strong> 49ers*, Bears, Giants, Panthers*, Lions, Vikings y Seahawks.</p>
-          <p><strong>Cierre:</strong> “Elige tu campeón”, Super Bowl vale +5, entrada $100 por todos los playoffs y quiniela.cyberedumx.com/nfl.</p>
+          <p><strong>Resultado de la semana:</strong> Patriots 23-20 Chiefs; Patriots entra a zona de playoffs.</p>
+          <p><strong>Ya clasificados:</strong> Bills 12-2, Jaguars 10-4, 49ers 13-1 y Panthers 8-6.</p>
+          <p><strong>Cruces AFC:</strong> Broncos-Patriots, Jaguars-Steelers y Bengals-Chiefs. Bills descansa.</p>
+          <p><strong>Cruces NFC:</strong> Bears-Seahawks, Giants-Vikings y Panthers-Lions. 49ers descansa.</p>
+          <p><strong>En la pelea:</strong> Browns, Packers, Rams y Commanders. Los otros 14 equipos están eliminados.</p>
+          <p><strong>Cierre:</strong> entrada $100, tu campeón del Super Bowl vale +5, quiniela.cyberedumx.com.</p>
         </div>
       </details>
     </section>
