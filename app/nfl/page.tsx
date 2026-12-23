@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import {
@@ -15,7 +15,7 @@ import {
 } from '@/lib/nfl';
 import { useNflStandings } from '@/lib/useNflStandings';
 import { useNflFavoritos } from '@/lib/useNflFavoritos';
-import NflHero, { type PozoNfl } from '@/components/NflHero';
+import NflHero, { type EstadoCarga, type PozoNfl } from '@/components/NflHero';
 import NflCampeon from '@/components/NflCampeon';
 import NflCruces from '@/components/NflCruces';
 import NflEstadisticas from '@/components/NflEstadisticas';
@@ -44,6 +44,11 @@ interface Lider {
 
 const COLOR_FASE: Record<string, string> = { WC: '#0098B8', DIV: 'var(--ex)', CONF: 'var(--rs)', SB: 'var(--br)' };
 const tarjeta = { background: 'var(--sf)', border: '1px solid var(--ln)' };
+const esqueleto = 'inline-block max-w-full rounded-[6px] bg-[var(--sf2)] text-transparent select-none animate-pulse motion-reduce:animate-none';
+
+// Una recarga que falla no tapa datos que ya estaban en pantalla.
+const trasFallo = (previo: EstadoCarga): EstadoCarga => (previo === 'cargado' ? 'cargado' : 'error');
+const alReintentar = (previo: EstadoCarga): EstadoCarga => (previo === 'error' ? 'cargando' : previo);
 
 const cerrado = (p: PartidoNfl, ahora: number) =>
   p.estado !== 'pendiente' || new Date(p.fecha_hora).getTime() <= ahora;
@@ -56,12 +61,16 @@ export default function NflPage() {
   const [partidos, setPartidos] = useState<PartidoNfl[]>([]);
   const [partidosOk, setPartidosOk] = useState<boolean | null>(null);
   const [pozo, setPozo] = useState<PozoNfl | null>(null);
+  const [pozoEstado, setPozoEstado] = useState<EstadoCarga>('cargando');
   const [participacion, setParticipacion] = useState<Participacion | null>(null);
   const [predicciones, setPredicciones] = useState<Record<string, PrediccionNfl>>({});
   const [misDatosOk, setMisDatosOk] = useState(false);
   // Solo lo que el jugador ha tocado y aún no se guarda: recargar datos no lo borra.
   const [drafts, setDrafts] = useState<Record<string, DraftNfl>>({});
   const [lideres, setLideres] = useState<Lider[]>([]);
+  const [lideresEstado, setLideresEstado] = useState<EstadoCarga>('cargando');
+  // Descarta respuestas viejas si una recarga más nueva ya salió.
+  const consultaRanking = useRef(0);
   const [campeonReal, setCampeonReal] = useState<string | null>(null);
   const [errores, setErrores] = useState<string[]>([]);
   const [errorCarga, setErrorCarga] = useState('');
@@ -81,28 +90,54 @@ export default function NflPage() {
     return () => window.clearInterval(id);
   }, []);
 
+  // Pozo y ranking se consultan por separado: si uno falla o tarda, el otro se muestra.
   const cargarRanking = useCallback(async () => {
-    const [{ data: pozoData }, res] = await Promise.all([
-      supabase
-        .from('quiniela_pozo')
-        .select('total_mxn, participantes, estado, ganador_nombre')
-        .eq('jornada', NFL_JORNADA)
-        .eq('temporada', NFL_TEMPORADA)
-        .maybeSingle(),
-      supabase.auth.getSession()
-        .then(({ data }) => fetch('/api/nfl/leaderboard', {
-          cache: 'no-store',
-          headers: data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {},
-        }))
-        .then(r => r.json())
-        .catch(() => null),
-    ]);
-    setPozo((pozoData as PozoNfl | null) ?? null);
-    if (Array.isArray(res?.lideres)) {
-      setLideres(res.lideres as Lider[]);
-      setCampeonReal((res.campeon as string | null) ?? null);
-    }
+    const consulta = ++consultaRanking.current;
+    const vigente = () => consulta === consultaRanking.current;
+
+    const cargarPozo = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('quiniela_pozo')
+          .select('total_mxn, participantes, estado, ganador_nombre')
+          .eq('jornada', NFL_JORNADA)
+          .eq('temporada', NFL_TEMPORADA)
+          .maybeSingle();
+        if (error) throw error;
+        if (!vigente()) return;
+        setPozo((data as PozoNfl | null) ?? null);
+        setPozoEstado('cargado');
+      } catch {
+        if (vigente()) setPozoEstado(trasFallo);
+      }
+    };
+
+    const cargarLideres = async () => {
+      try {
+        const respuesta = await fetch('/api/nfl/leaderboard', { cache: 'no-store' });
+        const res = await respuesta.json();
+        if (!respuesta.ok || !res.ok || !Array.isArray(res.lideres)) throw new Error();
+        if (!vigente()) return;
+        setLideres(res.lideres as Lider[]);
+        setCampeonReal((res.campeon as string | null) ?? null);
+        setLideresEstado('cargado');
+      } catch {
+        if (vigente()) setLideresEstado(trasFallo);
+      }
+    };
+
+    await Promise.all([cargarPozo(), cargarLideres()]);
   }, []);
+
+  const reintentarRanking = () => {
+    setPozoEstado(alReintentar);
+    setLideresEstado(alReintentar);
+    void cargarRanking();
+  };
+
+  useEffect(() => {
+    void cargarRanking();
+  }, [cargarRanking]);
 
   const cargar = useCallback(async (uid: string | null) => {
     const { data, error } = await supabase
@@ -146,8 +181,10 @@ export default function NflPage() {
       }
     }
     setErrorCarga(fallo);
-    await cargarRanking();
-  }, [cargarRanking]);
+  }, []);
+
+  // Después de un cambio del jugador se refrescan sus datos, el pozo y el ranking.
+  const recargar = (uid: string | null) => Promise.all([cargar(uid), cargarRanking()]);
 
   useEffect(() => {
     if (userId === undefined) return;
@@ -178,7 +215,7 @@ export default function NflPage() {
   const handleInscribir = async () => {
     setInscribiendo(true);
     setErrores([]);
-    if (await asegurarParticipacion()) await cargar(userId ?? null);
+    if (await asegurarParticipacion()) await recargar(userId ?? null);
     setInscribiendo(false);
   };
 
@@ -276,7 +313,7 @@ export default function NflPage() {
       setErrores(fallos);
       if (fallos.length === 0) setMensaje(`✅ Pronósticos guardados (${guardados})`);
       else if (guardados > 0) setMensaje(`Se guardaron ${guardados}; revisa los que faltan.`);
-      await cargar(userId);
+      await recargar(userId);
     } catch {
       setErrores(['No se pudo guardar. Revisa tu conexión e intenta de nuevo.']);
     } finally {
@@ -312,7 +349,7 @@ export default function NflPage() {
       className="max-w-lg mx-auto px-3 space-y-4"
       style={{ paddingTop: 'max(12px, env(safe-area-inset-top))', paddingBottom: barraVisible ? 140 : 96 }}
     >
-      <NflHero pozo={pozo} sinSesion={userId === null} />
+      <NflHero pozo={pozo} estado={pozoEstado} onReintentar={reintentarRanking} sinSesion={userId === null} />
 
       {errorCarga && (
         <p role="alert" className="rounded-[10px] px-3 py-2 text-[12px] font-semibold text-center" style={{ ...tarjeta, border: '1px solid var(--fl)', color: 'var(--fl)' }}>
@@ -382,7 +419,7 @@ export default function NflPage() {
         eliminadosPlayoffs={eliminadosPlayoffs}
         campeonReal={campeonReal}
         asegurarParticipacion={asegurarParticipacion}
-        onGuardado={() => void cargar(userId ?? null)}
+        onGuardado={() => void recargar(userId ?? null)}
       />
 
       <NflCruces standings={standings} />
@@ -394,7 +431,7 @@ export default function NflPage() {
         <div className="flex items-center justify-between gap-2 mb-2">
           <h2 id="nfl-pronosticos-titulo" className="font-display" style={{ fontSize: 24, color: 'var(--ink)' }}>Pronósticos por partido</h2>
           <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold shrink-0" style={{ background: 'var(--ink)', color: 'var(--bg)' }}>
-            {llenados}/{NFL_TOTAL_PARTIDOS} llenados
+            {userId === null || misDatosOk ? llenados : '…'}/{NFL_TOTAL_PARTIDOS} llenados
           </span>
         </div>
         <div className="rounded-[10px] px-3 py-2 text-[12px] mb-3" style={{ background: 'var(--sf)', border: '1px dashed var(--ln)', color: 'var(--ink)' }}>
@@ -456,7 +493,7 @@ export default function NflPage() {
       </section>
 
       {/* Ranking */}
-      <section id="ranking" className="nfl-reveal rounded-[16px] p-4" style={tarjeta}>
+      <section id="ranking" className="nfl-reveal rounded-[16px] p-4" style={tarjeta} aria-busy={lideresEstado === 'cargando'}>
         <div className="flex items-center gap-3 mb-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={anilloSuperBowl} alt="Anillo del campeón del Super Bowl" width={52} height={52} className="object-contain rounded-[8px]" loading="lazy" />
@@ -465,7 +502,29 @@ export default function NflPage() {
             <p className="text-[11px]" style={{ color: 'var(--mut)' }}>El anillo de campeonato se lo lleva el #1</p>
           </div>
         </div>
-        {lideres.length === 0 ? (
+        {lideresEstado === 'cargando' ? (
+          <div className="space-y-2">
+            <p className="sr-only" role="status">Cargando ranking…</p>
+            {[0, 1, 2].map(i => (
+              <div key={i} aria-hidden="true" className="flex items-center gap-2 rounded-[12px] px-3 py-2" style={tarjeta}>
+                <span className={`w-6 font-display text-[15px] ${esqueleto}`}>0</span>
+                <span className={`text-[15px] shrink-0 w-[22px] ${esqueleto}`}>0</span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[13px] font-semibold"><span className={esqueleto}>Nombre del jugador</span></p>
+                  <p className="text-[11px]"><span className={esqueleto}>13 partidos · pagado</span></p>
+                </div>
+                <span className={`font-display text-[20px] ${esqueleto}`}>00</span>
+              </div>
+            ))}
+          </div>
+        ) : lideresEstado === 'error' ? (
+          <div role="alert">
+            <p className="text-[12px] font-semibold" style={{ color: 'var(--fl)' }}>No se pudo cargar el ranking</p>
+            <button type="button" onClick={reintentarRanking} className="min-h-[44px] text-[13px] font-bold underline" style={{ color: 'var(--br)' }}>
+              Reintentar
+            </button>
+          </div>
+        ) : lideres.length === 0 ? (
           <p className="text-[12px]" style={{ color: 'var(--mut)' }}>Aún no hay participantes. Inscríbete para aparecer aquí.</p>
         ) : (
           <div className="space-y-2">

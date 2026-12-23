@@ -28,24 +28,33 @@ interface PredNfl {
   como_termina_pred: string | null;
 }
 
+const SIN_CACHE = { headers: { 'Cache-Control': 'no-store' } };
+
+function fallo(mensaje: string) {
+  console.error('[nfl leaderboard]', mensaje);
+  return NextResponse.json({ ok: false, error: 'No se pudo cargar el ranking' }, { status: 500, ...SIN_CACHE });
+}
+
 export async function GET() {
-  const { data: partidos } = await supabaseAdmin
+  const { data: partidos, error: errorPartidos } = await supabaseAdmin
     .from('quiniela_partidos')
     .select('id, grupo, equipo_local, equipo_visitante, goles_local, goles_visitante, estado, clasificado')
     .eq('temporada', NFL_TEMPORADA)
     .eq('jornada', NFL_JORNADA);
 
+  if (errorPartidos) return fallo(errorPartidos.message);
+
   const listaPartidos = (partidos ?? []) as PartidoNfl[];
   const ids = listaPartidos.map(p => p.id);
 
-  const [{ data: preds }, { data: picks }, { data: participaciones }] = await Promise.all([
+  const [resPreds, resPicks, resParticipaciones] = await Promise.all([
     ids.length
       ? supabaseAdmin
           .from('quiniela_predicciones')
           .select('user_id, partido_id, clasificado_pred, como_termina_pred')
           .in('partido_id', ids)
           .is('quiniela_extra_id', null)
-      : Promise.resolve({ data: [] }),
+      : Promise.resolve({ data: [], error: null }),
     supabaseAdmin
       .from('quiniela_prediccion_campeon_lc')
       .select('user_id, equipo')
@@ -57,6 +66,12 @@ export async function GET() {
       .eq('jornada', NFL_JORNADA)
       .is('quiniela_extra_id', null),
   ]);
+
+  const errorDatos = resPreds.error ?? resPicks.error ?? resParticipaciones.error;
+  if (errorDatos) return fallo(errorDatos.message);
+  const preds = resPreds.data;
+  const picks = resPicks.data;
+  const participaciones = resParticipaciones.data;
 
   const partidosMap = new Map(listaPartidos.map(p => [p.id, p]));
   const puntosPorUsuario = new Map<string, number>();
@@ -83,12 +98,13 @@ export async function GET() {
   );
 
   const userIds = (participaciones ?? []).map((p: { user_id: string }) => p.user_id);
-  const { data: jugadores } = userIds.length
+  const { data: jugadores, error: errorJugadores } = userIds.length
     ? await supabaseAdmin
         .from('quiniela_jugadores')
         .select('id, nombre, apodo')
         .in('id', userIds)
-    : { data: [] };
+    : { data: [], error: null };
+  if (errorJugadores) return fallo(errorJugadores.message);
 
   const jugMap = new Map(
     ((jugadores ?? []) as { id: string; nombre: string; apodo: string | null }[])
@@ -116,6 +132,6 @@ export async function GET() {
 
   return NextResponse.json(
     { ok: true, campeon, lideres },
-    { headers: { 'Cache-Control': 'no-store' } },
+    SIN_CACHE,
   );
 }
