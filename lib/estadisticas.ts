@@ -140,6 +140,8 @@ const FRASES: [RegExp, string][] = [
   [/Western Conference/i, 'Conferencia Oeste'],
   [/American League/i, 'Liga Americana'],
   [/National League/i, 'Liga Nacional'],
+  [/League Phase/i, 'Fase de liga'],
+  [/^(\d{4}) Torneo (\S+)$/i, 'Torneo $2 $1'],
 ];
 
 const REGIONES: [RegExp, string][] = [
@@ -181,7 +183,7 @@ export function traducirNota(descripcion: string, liga: LigaId): string {
 const RACHAS: Record<string, string> = { W: 'G', L: 'P', T: 'E', D: 'E' };
 
 export const traducirRacha = (r: string): string =>
-  r.replace(/^([WLTD])(\d+)$/i, (_, letra: string, n: string) => `${RACHAS[letra.toUpperCase()]}${n}`);
+  /^-?$/.test(r.trim()) ? SIN_DATO : r.replace(/^([WLTD])(\d+)$/i, (_, letra: string, n: string) => `${RACHAS[letra.toUpperCase()]}${n}`);
 
 export const esColorHex = (c: string): boolean => /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(c);
 

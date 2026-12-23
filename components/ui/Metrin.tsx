@@ -13,7 +13,7 @@ function Utileria({ accion }: { accion: AccionMetrin }) {
     case 'barras':
       // Gráfica de barras que crece, con un balón rebotando en la más alta.
       return (
-        <svg width="26" height="30" viewBox="0 0 26 30" className="metrin-obj" style={{ position: 'absolute', right: -16, bottom: 0, overflow: 'visible' }} aria-hidden="true">
+        <svg width="26" height="30" viewBox="0 0 26 30" className="metrin-obj" style={{ position: 'absolute', right: -5, bottom: 0, overflow: 'visible' }} aria-hidden="true">
           <rect className="metrin-barra" x="1" y="22" width="6" height="7" rx="1" fill="#3ED68B" stroke={T} strokeWidth="1.3" />
           <rect className="metrin-barra" x="9.5" y="17" width="6" height="12" rx="1" fill="#F2B632" stroke={T} strokeWidth="1.3" style={{ animationDelay: '.15s' }} />
           <rect className="metrin-barra" x="18" y="12" width="6" height="17" rx="1" fill="#0098B8" stroke={T} strokeWidth="1.3" style={{ animationDelay: '.3s' }} />

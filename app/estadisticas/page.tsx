@@ -8,7 +8,7 @@ import LigaChips from '@/components/estadisticas/LigaChips';
 import { LeyendaZonas, TablaAmericana, TablaFutbol } from '@/components/estadisticas/Tablas';
 import { cargarLiga } from '@/components/estadisticas/cargar';
 import {
-  CORTES, buscarLiga, formatearFecha, vistaConferencia,
+  CORTES, buscarLiga, formatearFecha, sinJuegos, vistaConferencia,
   type Liga, type LigaId, type RespuestaEstadisticas,
 } from '@/lib/estadisticas';
 
@@ -76,7 +76,7 @@ function Contenido({ liga, data }: { liga: Liga; data: RespuestaEstadisticas }) 
       <>
         {data.grupos.map(g => (
           <section key={g.nombre} className="space-y-2">
-            {data.grupos.length > 1 && <h2 className={titulo} style={{ fontSize: 22, color: 'var(--ink)' }}>{g.nombre}</h2>}
+            {(data.grupos.length > 1 || liga.id === 'ligamx') && <h2 className={titulo} style={{ fontSize: 22, color: 'var(--ink)' }}>{g.nombre}</h2>}
             <TablaFutbol titulo={g.nombre} equipos={g.equipos} />
           </section>
         ))}
@@ -197,6 +197,10 @@ export default function EstadisticasPage() {
               <Aviso>
                 La temporada nueva aún no empieza. Esta es la tabla final de {data.temporada ?? 'la temporada anterior'}.
               </Aviso>
+            )}
+
+            {data && !data.temporadaAnterior && sinJuegos(data) && (
+              <Aviso>Este torneo todavía no tiene partidos jugados.</Aviso>
             )}
 
             {data ? (

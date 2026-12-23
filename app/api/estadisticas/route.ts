@@ -35,9 +35,10 @@ export async function GET(request: Request) {
   if (!tablas) return error('No se pudo consultar ESPN.', 502);
   const actualizado = new Date().toISOString();
 
-  // Temporada sin juegos todavía: mostrar la tabla final anterior.
+  // Temporada sin juegos todavía: mostrar la tabla final anterior. Liga MX no: su año de ESPN
+  // trae Apertura y Clausura, y «el año anterior» se saltaría el torneo recién terminado.
   let temporadaAnterior = false;
-  if (tablas.anio !== null && sinJuegos(tablas)) {
+  if (liga.id !== 'ligamx' && tablas.anio !== null && sinJuegos(tablas)) {
     const previa = await traer(liga, tablas.anio - 1);
     if (previa && previa.grupos.length > 0 && !sinJuegos(previa)) {
       tablas = previa;

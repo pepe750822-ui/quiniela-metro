@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useState } from 'react';
-import { SIN_DATO, type Celda, type Corte, type Equipo, type Zona } from '@/lib/estadisticas';
+import { SIN_DATO, type Celda, type Corte, type Equipo } from '@/lib/estadisticas';
 
 function Logo({ equipo }: { equipo: Equipo }) {
   const [fallo, setFallo] = useState<string | null>(null);
@@ -92,15 +92,20 @@ export function TablaFutbol({ titulo, equipos }: { titulo: string; equipos: Equi
 }
 
 export function LeyendaZonas({ equipos }: { equipos: Equipo[] }) {
-  const zonas = new Map<string, Zona>();
-  for (const e of equipos) if (e.zona) zonas.set(`${e.zona.color}|${e.zona.texto}`, e.zona);
+  // ESPN usa dos tonos para una misma zona (playoffs de Champions): un renglón con ambos colores.
+  const zonas = new Map<string, Set<string>>();
+  for (const { zona } of equipos) {
+    if (zona) zonas.set(zona.texto, (zonas.get(zona.texto) ?? new Set()).add(zona.color));
+  }
   if (!zonas.size) return null;
   return (
     <ul className="flex flex-wrap gap-x-3 gap-y-1 text-[12px]" style={{ color: 'var(--ink2)' }} aria-label="Zonas de la tabla">
-      {[...zonas].map(([clave, z]) => (
-        <li key={clave} className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="inline-block rounded-sm" style={{ width: 10, height: 10, background: z.color }} />
-          {z.texto}
+      {[...zonas].map(([texto, colores]) => (
+        <li key={texto} className="flex items-center gap-1.5">
+          {[...colores].map(c => (
+            <span key={c} aria-hidden="true" className="inline-block rounded-sm" style={{ width: 10, height: 10, background: c }} />
+          ))}
+          {texto}
         </li>
       ))}
     </ul>
