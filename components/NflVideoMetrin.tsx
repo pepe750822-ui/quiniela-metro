@@ -1,16 +1,18 @@
 /** Datos del video vigente: para publicar un corte nuevo basta cambiar esta constante. */
 const VIDEO_NFL = {
-  src: '/videos/metrin-nfl-semana-15-21dic.mp4',
-  poster: '/videos/metrin-nfl-semana-15-poster.jpg',
-  fecha: '21 dic 2026',
+  src: '/videos/metrin-nfl-semana-15-23dic.mp4',
+  poster: '/videos/metrin-nfl-semana-15-23dic-poster.jpg',
+  fecha: '23 dic 2026',
   semana: 'Semana 15',
-  duracion: '41 s',
-  nota: 'Este video es el corte del 21 dic. Después cambió: en la AFC, Patriots ocupa el lugar 7 en vez de Browns. La siembra vigente está en «Cruces» y «Estadísticas».',
+  duracion: '1:30',
+  nota: 'Semana 15 completa, al corte del 23 dic. Provisional hasta la Semana 18. Fuentes: NFL.com y CBS Sports.',
   resumen: [
-    { titulo: 'Clasificados a playoffs', texto: 'Bills 12-2, Jaguars 10-4, 49ers 13-1 y Panthers 8-6.' },
-    { titulo: 'Siembra provisional AFC 1-7', texto: 'Bills*, Broncos, Jaguars*, Bengals, Chiefs, Steelers y Browns.' },
-    { titulo: 'Siembra provisional NFC 1-7', texto: '49ers*, Bears, Giants, Panthers*, Lions, Vikings y Seahawks.' },
-    { titulo: 'Cierre', texto: '“Elige tu campeón”, Super Bowl vale +5, entrada $100 por todos los playoffs y quiniela.cyberedumx.com/nfl.' },
+    { titulo: 'Resultado de la semana', texto: 'Patriots 23-20 Chiefs; Patriots entra a zona de playoffs.' },
+    { titulo: 'Ya clasificados', texto: 'Bills 12-2, Jaguars 10-4, 49ers 13-1 y Panthers 8-6.' },
+    { titulo: 'Cruces AFC', texto: 'Broncos-Patriots, Jaguars-Steelers y Bengals-Chiefs. Bills descansa.' },
+    { titulo: 'Cruces NFC', texto: 'Bears-Seahawks, Giants-Vikings y Panthers-Lions. 49ers descansa.' },
+    { titulo: 'En la pelea, fuera de zona', texto: 'Browns, Packers, Rams y Commanders. Otros 14 equipos están eliminados.' },
+    { titulo: 'Cierre', texto: 'Entrada $100, tu campeón del Super Bowl vale +5, quiniela.cyberedumx.com.' },
   ],
 };
 
@@ -35,7 +37,7 @@ export default function NflVideoMetrin() {
       </div>
 
       <p className="text-[12px] mt-1.5" style={{ color: 'var(--ink2)' }}>
-        Clasificados, siembra provisional y el cierre para elegir tu campeón. Video vertical de {VIDEO_NFL.duracion}, con voz de Metrín. Se reproduce solo si tocas play.
+        Metrín explica resultados, clasificados, eliminados y cruces. Dura {VIDEO_NFL.duracion}, con voz y subtítulos. Se reproduce solo si tocas play.
       </p>
 
       <video
@@ -51,7 +53,7 @@ export default function NflVideoMetrin() {
         Tu navegador no puede reproducir este video. <a href={VIDEO_NFL.src}>Descárgalo aquí</a>.
       </video>
 
-      <p className="text-[11px] mt-2 text-center" style={{ color: 'var(--mut)' }}>{VIDEO_NFL.nota} Datos de ESPN.</p>
+      <p className="text-[11px] mt-2 text-center" style={{ color: 'var(--mut)' }}>{VIDEO_NFL.nota}</p>
 
       <details className="mt-2">
         <summary className="cursor-pointer text-[12px] font-bold min-h-[44px] flex items-center" style={{ color: 'var(--ink)' }}>
