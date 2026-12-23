@@ -70,10 +70,12 @@ interface Props {
   onDraft: (partidoId: string, draft: DraftNfl) => void;
   /** El marcador es supuesto («Si acabara hoy»), no un resultado real. */
   supuesto?: boolean;
+  /** Solo en el Super Bowl terminado: puntos del campeón, aparte de los del partido. */
+  campeon?: { equipo: string; puntos: number };
 }
 
 export function JuegoCard({
-  partido, titulo, color, draft, prediccion, bloqueado, soloLectura, logoLocal, logoVisitante, favorito, onFavorito, onDraft, supuesto = false,
+  partido, titulo, color, draft, prediccion, bloqueado, soloLectura, logoLocal, logoVisitante, favorito, onFavorito, onDraft, supuesto = false, campeon,
 }: Props) {
   const finalizado = partido.estado === 'finalizado';
   const enCurso = partido.estado === 'en_curso';
@@ -177,7 +179,15 @@ export function JuegoCard({
           </span>
           {finalizado && (
             <span style={{ color: 'var(--ex)' }}>
-              {puntos ? `+${puntos.total} (ganador ${puntos.ganadorPts} · rango ${puntos.rangoPts})` : 'Sin pronóstico'}
+              {campeon && 'Partido '}{puntos ? `+${puntos.total} (ganador ${puntos.ganadorPts} · rango ${puntos.rangoPts})` : 'Sin pronóstico'}
+            </span>
+          )}
+          {finalizado && campeon && (
+            <span className="flex w-full justify-between gap-1 pt-1" style={{ borderTop: '1px solid var(--ln)' }}>
+              <span>Campeón: {nombreCortoNfl(campeon.equipo)}</span>
+              <span style={{ color: campeon.puntos > 0 ? 'var(--ex)' : 'var(--mut)' }}>
+                {campeon.puntos > 0 ? `+${campeon.puntos}` : '0'}
+              </span>
             </span>
           )}
         </div>
