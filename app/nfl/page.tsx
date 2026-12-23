@@ -572,7 +572,7 @@ export default function NflPage() {
           ))}
         </ul>
         <p className="text-[12px]" style={{ color: 'var(--mut)' }}>
-          El punto del rango solo cuenta si tu equipo gana. Tiempo extra {NFL_NOTA_TIEMPO_EXTRA} Máximo {NFL_TOTAL_PARTIDOS * 2 + NFL_BONO_CAMPEON} puntos (13×2 + campeón +{NFL_BONO_CAMPEON}).
+          Por partido: 2 puntos si aciertas ganador y rango, 1 si solo aciertas el ganador, 0 si fallas el ganador, aunque el rango coincida. Tiempo extra {NFL_NOTA_TIEMPO_EXTRA} Máximo {NFL_TOTAL_PARTIDOS * 2 + NFL_BONO_CAMPEON} puntos (13×2 + campeón +{NFL_BONO_CAMPEON}).
         </p>
         {isAdmin && (
           <Link href="/admin/nfl" className="inline-flex items-center min-h-[44px] text-[12px] font-bold underline" style={{ color: 'var(--br)' }}>
