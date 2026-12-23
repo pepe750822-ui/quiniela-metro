@@ -12,8 +12,12 @@ export interface PozoNfl {
   ganador_nombre: string | null;
 }
 
+export type EstadoCarga = 'cargando' | 'cargado' | 'error';
+
 interface Props {
   pozo: PozoNfl | null;
+  estado: EstadoCarga;
+  onReintentar: () => void;
   sinSesion: boolean;
 }
 
@@ -125,8 +129,13 @@ function Confeti() {
   return <canvas ref={ref} className="nfl-confeti" aria-hidden="true" />;
 }
 
-export default function NflHero({ pozo, sinSesion }: Props) {
+export default function NflHero({ pozo, estado, onReintentar, sinSesion }: Props) {
   const ref = useParallax();
+  const cargando = estado === 'cargando';
+  // El texto transparente conserva el tamaño del contenido final.
+  const esqueleto = cargando
+    ? 'inline-block rounded-[6px] bg-white/15 !text-transparent select-none animate-pulse motion-reduce:animate-none'
+    : undefined;
 
   return (
     <header ref={ref} className="nfl-hero">
@@ -168,24 +177,36 @@ export default function NflHero({ pozo, sinSesion }: Props) {
       </div>
 
       <div className="px-3 pb-3 space-y-2">
-        <div className="rounded-[14px] px-4 py-3" style={{ background: 'rgba(7,9,13,.78)', border: '1px solid rgba(242,182,50,.55)' }}>
+        <div className="rounded-[14px] px-4 py-3" style={{ background: 'rgba(7,9,13,.78)', border: '1px solid rgba(242,182,50,.55)' }} aria-busy={cargando}>
+          {cargando && <p className="sr-only" role="status">Cargando pozo…</p>}
+          {estado === 'error' ? (
+            <div role="alert" className="min-h-[92px] flex flex-col items-center justify-center gap-1">
+              <p className="text-[13px] font-semibold">No se pudo cargar el pozo</p>
+              <button type="button" onClick={onReintentar} className="nfl-cta px-5">Reintentar</button>
+            </div>
+          ) : (
+          <div aria-hidden={cargando || undefined}>
           <div className="flex items-end justify-between gap-2">
             <div>
               <p className="text-[11px] uppercase tracking-wider" style={{ color: '#C9CDD8' }}>Pozo acumulado</p>
               <p className="font-display" style={{ fontSize: 46, lineHeight: 1, color: '#F2B632' }}>
-                {pozo ? `$${pozo.total_mxn.toLocaleString('es-MX')}` : '$—'}
+                <span className={esqueleto}>{cargando ? '$000' : pozo ? `$${pozo.total_mxn.toLocaleString('es-MX')}` : '$—'}</span>
               </p>
             </div>
             <div className="text-right">
               <p className="text-[11px] uppercase tracking-wider" style={{ color: '#C9CDD8' }}>Participantes</p>
-              <p className="font-display" style={{ fontSize: 24 }}>{pozo ? pozo.participantes : '—'} pagados</p>
+              <p className="font-display" style={{ fontSize: 24 }}>
+                <span className={esqueleto}>{cargando ? '0' : pozo ? pozo.participantes : '—'} pagados</span>
+              </p>
             </div>
           </div>
           <p className="text-[11px] mt-1" style={{ color: '#C9CDD8' }}>
-            {pozo?.estado === 'cerrado' ? 'Pozo cerrado' : 'Inscripciones abiertas · confirma tu pago con Jose'}
+            <span className={esqueleto}>{pozo?.estado === 'cerrado' ? 'Pozo cerrado' : 'Inscripciones abiertas · confirma tu pago con Jose'}</span>
           </p>
           {pozo?.ganador_nombre && (
             <p className="text-[12px] mt-1 font-bold" style={{ color: '#F2B632' }}>🏆 Ganador del pozo: {pozo.ganador_nombre}</p>
+          )}
+          </div>
           )}
         </div>
 

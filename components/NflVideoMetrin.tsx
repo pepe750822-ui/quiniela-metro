@@ -1,3 +1,7 @@
+'use client';
+
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+
 /** Datos del video vigente: para publicar un corte nuevo basta cambiar esta constante. */
 const VIDEO_NFL = {
   src: '/videos/metrin-nfl-semana-15-23dic.mp4',
@@ -16,8 +20,84 @@ const VIDEO_NFL = {
   ],
 };
 
-/** Video vertical de Metrín. Sin autoplay; controles nativos. */
+type VideoIphone = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
+
+const reloj = (segundos: number) => `${Math.floor(segundos / 60)}:${String(Math.floor(segundos % 60)).padStart(2, '0')}`;
+
+const botonBarra = 'h-11 w-11 shrink-0 inline-flex items-center justify-center rounded-[10px] disabled:opacity-40';
+const estiloBoton = { background: 'var(--sf)', border: '1px solid var(--ln)', color: 'var(--ink)' };
+
+function Icono({ children, size = 20 }: { children: ReactNode; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+
+/** Video vertical de Metrín. Sin autoplay; la barra va debajo para no tapar los subtítulos. */
 export default function NflVideoMetrin() {
+  const ref = useRef<VideoIphone>(null);
+  const [iniciado, setIniciado] = useState(false);
+  const [reproduciendo, setReproduciendo] = useState(false);
+  const [tiempo, setTiempo] = useState(0);
+  const [duracion, setDuracion] = useState<number | null>(null);
+  const [silenciado, setSilenciado] = useState(false);
+  const [esperando, setEsperando] = useState(false);
+  const [error, setError] = useState('');
+
+  // Controles nativos solo en pantalla completa.
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    const cambio = () => { video.controls = document.fullscreenElement === video; };
+    const entra = () => { video.controls = true; };
+    const sale = () => { video.controls = false; };
+    document.addEventListener('fullscreenchange', cambio);
+    video.addEventListener('webkitbeginfullscreen', entra);
+    video.addEventListener('webkitendfullscreen', sale);
+    return () => {
+      document.removeEventListener('fullscreenchange', cambio);
+      video.removeEventListener('webkitbeginfullscreen', entra);
+      video.removeEventListener('webkitendfullscreen', sale);
+    };
+  }, []);
+
+  const fallo = () => {
+    setEsperando(false);
+    setError('No se pudo cargar el video.');
+  };
+
+  const alternar = async () => {
+    const video = ref.current;
+    if (!video) return;
+    if (!video.paused) {
+      video.pause();
+      return;
+    }
+    setError('');
+    if (video.error || video.networkState === video.NETWORK_NO_SOURCE) video.load();
+    try {
+      await video.play();
+    } catch (e) {
+      // AbortError: se pausó antes de arrancar; no es una falla.
+      if (e instanceof DOMException && e.name === 'AbortError') return;
+      if (video.currentTime === 0) setIniciado(false);
+      setEsperando(false);
+      setError('No se pudo reproducir el video. Intenta de nuevo.');
+    }
+  };
+
+  const pantallaCompleta = () => {
+    const video = ref.current;
+    if (!video) return;
+    const sinSoporte = () => setError('Este navegador no permite la pantalla completa.');
+    if (video.requestFullscreen) video.requestFullscreen().catch(sinSoporte);
+    else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+    else sinSoporte();
+  };
+
+  const total = duracion ? reloj(duracion) : VIDEO_NFL.duracion;
   return (
     <section
       aria-labelledby="nfl-video-metrin"
@@ -40,18 +120,113 @@ export default function NflVideoMetrin() {
         Metrín explica resultados, clasificados, eliminados y cruces. Dura {VIDEO_NFL.duracion}, con voz y subtítulos. Se reproduce solo si tocas play.
       </p>
 
-      <video
-        className="mt-3 mx-auto w-full max-w-[340px] h-auto rounded-[14px] bg-black block"
-        style={{ border: '1px solid var(--ln)', aspectRatio: '9 / 16' }}
-        controls
-        playsInline
-        preload="none"
-        poster={VIDEO_NFL.poster}
-        aria-label={`Video de Metrín con la actualización de la NFL (${VIDEO_NFL.semana}), al corte del ${VIDEO_NFL.fecha}.`}
-      >
-        <source src={VIDEO_NFL.src} type="video/mp4" />
-        Tu navegador no puede reproducir este video. <a href={VIDEO_NFL.src}>Descárgalo aquí</a>.
-      </video>
+      <div className="relative mt-3 mx-auto w-full max-w-[340px]">
+        <video
+          ref={ref}
+          className="w-full h-auto rounded-[14px] bg-black block cursor-pointer"
+          style={{ border: '1px solid var(--ln)', aspectRatio: '9 / 16' }}
+          playsInline
+          preload="none"
+          poster={VIDEO_NFL.poster}
+          aria-label={`Video de Metrín con la actualización de la NFL (${VIDEO_NFL.semana}), al corte del ${VIDEO_NFL.fecha}.`}
+          onClick={e => { if (!e.currentTarget.controls) void alternar(); }}
+          onPlay={() => { setIniciado(true); setReproduciendo(true); }}
+          onPause={() => { setReproduciendo(false); setEsperando(false); }}
+          onWaiting={() => setEsperando(true)}
+          onPlaying={() => { setEsperando(false); setError(''); }}
+          onCanPlay={() => setEsperando(false)}
+          onTimeUpdate={e => setTiempo(e.currentTarget.currentTime)}
+          onDurationChange={e => {
+            const d = e.currentTarget.duration;
+            setDuracion(Number.isFinite(d) && d > 0 ? d : null);
+          }}
+          onVolumeChange={e => setSilenciado(e.currentTarget.muted)}
+          onError={fallo}
+        >
+          <source src={VIDEO_NFL.src} type="video/mp4" onError={fallo} />
+          Tu navegador no puede reproducir este video. <a href={VIDEO_NFL.src}>Descárgalo aquí</a>.
+        </video>
+        {!iniciado && (
+          <button
+            type="button"
+            onClick={() => void alternar()}
+            aria-label="Reproducir video"
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[72px] w-[72px] inline-flex items-center justify-center rounded-full"
+            style={{ background: 'var(--br)', color: 'var(--brI)', boxShadow: '0 6px 20px rgba(0,0,0,.45)' }}
+          >
+            <Icono size={36}><path d="M8 5v14l11-7z" /></Icono>
+          </button>
+        )}
+      </div>
+
+      <div className="mt-1 mx-auto w-full max-w-[340px]">
+        <input
+          type="range"
+          min={0}
+          max={duracion ?? 1}
+          step={1}
+          value={duracion ? tiempo : 0}
+          disabled={!duracion}
+          onChange={e => {
+            const t = Number(e.target.value);
+            if (ref.current) ref.current.currentTime = t;
+            setTiempo(t);
+          }}
+          aria-label="Avance del video"
+          aria-valuetext={`${reloj(tiempo)} de ${total}`}
+          className="block w-full min-w-0 h-11 cursor-pointer disabled:cursor-default disabled:opacity-40"
+          style={{ accentColor: 'var(--br)' }}
+        />
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void alternar()}
+            aria-label={reproduciendo ? 'Pausar video' : 'Reproducir video'}
+            className={botonBarra}
+            style={{ background: 'var(--br)', color: 'var(--brI)' }}
+          >
+            <Icono><path d={reproduciendo ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M8 5v14l11-7z'} /></Icono>
+          </button>
+          <span className="flex-1 min-w-0 text-[12px] font-semibold tabular-nums whitespace-nowrap" style={{ color: 'var(--mut)' }}>
+            {reloj(tiempo)} / {total}
+          </span>
+          <button
+            type="button"
+            onClick={() => { if (ref.current) ref.current.muted = !ref.current.muted; }}
+            aria-label={silenciado ? 'Activar sonido' : 'Silenciar video'}
+            className={botonBarra}
+            style={estiloBoton}
+          >
+            <Icono>
+              <path d="M4 9v6h4l5 5V4L8 9z" />
+              <path
+                d={silenciado ? 'M16 9l6 6M22 9l-6 6' : 'M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12'}
+                fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"
+              />
+            </Icono>
+          </button>
+          <button
+            type="button"
+            onClick={pantallaCompleta}
+            disabled={!duracion}
+            aria-label="Ver en pantalla completa"
+            className={botonBarra}
+            style={estiloBoton}
+          >
+            <Icono><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z" /></Icono>
+          </button>
+        </div>
+        <div aria-live="polite">
+          {(error || esperando) && (
+            <p className="text-[12px] mt-1.5" style={{ color: 'var(--mut)' }}>
+              {error || 'Cargando video…'}{' '}
+              <a href={VIDEO_NFL.src} download className="inline-flex items-center min-h-[44px] font-bold underline" style={{ color: 'var(--br)' }}>
+                Descargar video
+              </a>
+            </p>
+          )}
+        </div>
+      </div>
 
       <p className="text-[11px] mt-2 text-center" style={{ color: 'var(--mut)' }}>{VIDEO_NFL.nota}</p>
 
