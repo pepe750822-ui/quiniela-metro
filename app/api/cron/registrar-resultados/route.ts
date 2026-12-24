@@ -6,6 +6,7 @@ import { getLigaPartido } from '@/lib/liga'
 import { esCronDeVercel } from '@/lib/cronAuth'
 import { verificarAdmin } from '@/lib/adminAuth'
 import { fuenteSecundaria, traerEventosEspn } from '@/lib/fuentesResultado'
+import { correrNflAuto } from '@/lib/nflAutoServer'
 import { decidirResultado, type Decision, type IdaFinalizada } from '@/lib/registroAuto'
 
 // Registra el resultado OFICIAL de partidos terminados SOLO cuando ESPN y una segunda
@@ -58,6 +59,13 @@ export async function GET(request: Request) {
     }
   }
 
+  // Esta ruta corre cada 10 min cuando hay partidos sin resultado, también los de la NFL.
+  // Va aparte: si la NFL falla, el fútbol sigue. En vistas previas no escribe (misma base).
+  const nfl = await correrNflAuto({ dry: dry || preview, soloSiHayResultados: true }).catch(e => {
+    console.error('[cron/registrar-resultados] NFL', e)
+    return { ok: false }
+  })
+
   try {
     const supabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -93,11 +101,11 @@ export async function GET(request: Request) {
       r = await consulta(`${COLS_BASE}, liga`, false)
       if (r.error && columnaFaltante(r.error)) r = await consulta(COLS_BASE, false)
     }
-    if (r.error) return NextResponse.json({ ok: false, motivo: 'error_bd' }, { status: 200 })
+    if (r.error) return NextResponse.json({ ok: false, motivo: 'error_bd', nfl }, { status: 200 })
     const filas = (r.data ?? []) as unknown as Fila[]
 
     const dryEfectivo = dry || !columnasAuto
-    const base = { ok: true, dry: dryEfectivo, ...(columnasAuto ? {} : { motivo: 'faltan_columnas' }) }
+    const base = { ok: true, dry: dryEfectivo, nfl, ...(columnasAuto ? {} : { motivo: 'faltan_columnas' }) }
     if (filas.length === 0) {
       return NextResponse.json({ ...base, revisados: 0, resultados: [], fuentes: {} })
     }
@@ -209,6 +217,6 @@ export async function GET(request: Request) {
     return NextResponse.json({ ...base, revisados: filas.length, resultados, fuentes })
   } catch (e) {
     console.error('[cron/registrar-resultados] error', (e as Error)?.message)
-    return NextResponse.json({ ok: false, motivo: 'error_interno' }, { status: 200 })
+    return NextResponse.json({ ok: false, motivo: 'error_interno', nfl }, { status: 200 })
   }
 }
