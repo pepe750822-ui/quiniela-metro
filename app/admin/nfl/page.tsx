@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import Encabezado from '@/components/ui/Encabezado';
+import NflAutoAdmin from '@/components/NflAutoAdmin';
 import NflSiembraAdmin from '@/components/NflSiembraAdmin';
+import { nombrePartidoNfl } from '@/lib/nflStandings';
 import { supabase } from '@/lib/supabase';
 import {
   NFL_CUOTA,
@@ -28,6 +30,8 @@ interface PartidoNfl {
   fecha_hora: string;
   estado: EstadoPartido;
   clasificado: string | null;
+  auto_resultado: string | null;
+  auto_nota: string | null;
 }
 
 interface ParticipacionNfl {
@@ -67,12 +71,6 @@ const toDatetimeLocal = (iso: string) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-const nombrePartido = (grupo: string | null, indice: number) => {
-  if (grupo === 'CONF') return indice === 0 ? 'Final de la NFC' : 'Final de la AFC';
-  if (grupo === 'SB') return 'Super Bowl LXI';
-  return `Juego ${indice + 1}`;
-};
-
 async function postNflScore(body: Record<string, unknown>) {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) return { error: 'Sin sesión' };
@@ -90,10 +88,10 @@ async function postNflScore(body: Record<string, unknown>) {
 }
 
 function JuegoAdmin({
-  partido, indice, onReload,
+  partido, titulo, onReload,
 }: {
   partido: PartidoNfl;
-  indice: number;
+  titulo: string;
   onReload: () => Promise<void>;
 }) {
   const [local, setLocal] = useState(partido.equipo_local);
@@ -168,6 +166,8 @@ function JuegoAdmin({
         estado: 'finalizado',
         clasificado: gl > gv ? local : visitante,
         como_termino: null,
+        auto_resultado: 'manual',
+        auto_nota: null,
       })
       .eq('id', partido.id);
     if (error) {
@@ -186,11 +186,11 @@ function JuegoAdmin({
   };
 
   const limpiarResultado = async () => {
-    if (!confirm('¿Limpiar el resultado y volver el partido a pendiente?')) return;
+    if (!confirm('¿Limpiar el resultado y volver el partido a pendiente? Ya no se registrará solo: tendrás que capturarlo a mano.')) return;
     setGuardando('limpiar');
     const { error } = await supabase
       .from('quiniela_partidos')
-      .update({ goles_local: null, goles_visitante: null, estado: 'pendiente', clasificado: null })
+      .update({ goles_local: null, goles_visitante: null, estado: 'pendiente', clasificado: null, auto_resultado: 'manual', auto_nota: null })
       .eq('id', partido.id);
     if (error) {
       toast.error('Error al limpiar: ' + error.message);
@@ -213,13 +213,18 @@ function JuegoAdmin({
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-[12px] font-bold" style={{ color: 'var(--ink)' }}>
-            {nombrePartido(partido.grupo, indice)} · {partido.grupo}
+            {titulo} · {partido.grupo}
           </p>
           <p className="text-[10px]" style={{ color: 'var(--mut)' }}>
             {partido.estado === 'finalizado'
               ? `Final: ${partido.goles_local} - ${partido.goles_visitante} · pasa ${partido.clasificado ?? '—'}`
               : 'Pendiente'}
           </p>
+          {partido.auto_nota && (
+            <p className="text-[10px]" style={{ color: partido.auto_resultado === 'revisar' ? 'var(--fl)' : 'var(--mut)' }}>
+              🤖 {partido.auto_nota.replace(/ · \d{4}-\d{2}-\d{2}T\S+$/, '')}
+            </p>
+          )}
         </div>
         {partido.estado === 'finalizado' && (
           <button
@@ -365,7 +370,7 @@ export default function AdminNflPage() {
     const [{ data: partidosData }, { data: pozoData }, { data: partData }] = await Promise.all([
       supabase
         .from('quiniela_partidos')
-        .select('id, grupo, equipo_local, equipo_visitante, goles_local, goles_visitante, fecha_hora, estado, clasificado')
+        .select('id, grupo, equipo_local, equipo_visitante, goles_local, goles_visitante, fecha_hora, estado, clasificado, auto_resultado, auto_nota')
         .eq('temporada', NFL_TEMPORADA)
         .eq('jornada', NFL_JORNADA)
         .order('fecha_hora'),
@@ -624,6 +629,8 @@ export default function AdminNflPage() {
         </div>
       </section>
 
+      <NflAutoAdmin onCambios={cargar} />
+
       <NflSiembraAdmin />
 
       <section>
@@ -721,7 +728,7 @@ export default function AdminNflPage() {
                     <JuegoAdmin
                       key={`${partido.id}-${partido.equipo_local}-${partido.equipo_visitante}-${partido.fecha_hora}-${partido.estado}-${partido.goles_local}-${partido.goles_visitante}`}
                       partido={partido}
-                      indice={indice}
+                      titulo={nombrePartidoNfl(ronda.id, indice, juegos)}
                       onReload={cargar}
                     />
                   ))}

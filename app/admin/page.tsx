@@ -12,6 +12,7 @@ import { Bandera } from '@/components/Bandera';
 import LigaLink from '@/components/LigaLink';
 import { LIGAS_SUGERIDAS, ligaPorGrupo } from '@/lib/liga';
 import CierrePronosticos from '@/components/admin/CierrePronosticos';
+import NflAvisoAuto from '@/components/admin/NflAvisoAuto';
 
 interface ParticipacionConNombre extends Participacion {
   jugadorNombre: string;
@@ -1460,6 +1461,8 @@ export default function AdminPage() {
           {actualizando ? '⏳ Actualizando...' : '🔄 Actualizar resultados'}
         </button>
       </div>
+
+      <NflAvisoAuto />
 
       {/* ── RESULTADOS AUTOMÁTICOS POR REVISAR ── */}
       {(() => {

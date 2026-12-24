@@ -128,6 +128,20 @@ export const NFL_DIVISION_POR_EQUIPO: Record<string, string> = Object.fromEntrie
   DIVISIONES_NFL.flatMap(d => d.equipos.map(e => [e, d.id]))
 );
 
+const conferenciaDe = (juego?: { equipo_local: string; equipo_visitante: string }) =>
+  juego && (NFL_DIVISION_POR_EQUIPO[juego.equipo_local] ?? NFL_DIVISION_POR_EQUIPO[juego.equipo_visitante])?.slice(0, 3);
+
+/** Título de un partido dentro de su ronda. En las finales manda la conferencia de los equipos, no el orden. */
+export function nombrePartidoNfl(
+  ronda: string | null, indice: number, juegos: { equipo_local: string; equipo_visitante: string }[],
+): string {
+  if (ronda === 'SB') return 'Super Bowl LXI';
+  if (ronda !== 'CONF') return `Juego ${indice + 1}`;
+  const propia = conferenciaDe(juegos[indice]);
+  const otra = conferenciaDe(juegos[1 - indice]);
+  return `Final de la ${propia ?? (otra ? (otra === 'AFC' ? 'NFC' : 'AFC') : indice === 0 ? 'NFC' : 'AFC')}`;
+}
+
 function stat(entry: EspnEntry, name: string): EspnStat | undefined {
   return entry.stats?.find(s => s.name === name);
 }

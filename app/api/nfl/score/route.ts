@@ -1,7 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
-import { NFL_JORNADA, NFL_TEMPORADA } from '@/lib/nfl';
-import { calcularPuntosNfl } from '@/lib/nflPuntos';
+import { enLotes, limpiarRankingNfl, recalcularPuntosNfl } from '@/lib/nflPuntosServer';
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -28,12 +27,6 @@ async function requireAdmin(request: Request) {
   }
   return { userId: userData.user.id };
 }
-
-const chunk = <T,>(arr: T[], size: number): T[][] => {
-  const out: T[][] = [];
-  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
-  return out;
-};
 
 export async function POST(request: Request) {
   const auth = await requireAdmin(request);
@@ -66,77 +59,17 @@ export async function POST(request: Request) {
       )
       .map((p: { id: string }) => p.id);
 
-    for (const ids of chunk(invalidas, 100)) {
+    for (const ids of enLotes(invalidas, 100)) {
       await supabaseAdmin.from('quiniela_predicciones').delete().in('id', ids);
     }
-    await supabaseAdmin.from('quiniela_ranking').delete().eq('jornada', NFL_JORNADA);
+    await limpiarRankingNfl(supabaseAdmin);
 
     return NextResponse.json({ ok: true, eliminadas: invalidas.length });
   }
 
-  // 1. Quitar cualquier fila NFL que el trigger de fútbol haya dejado en el
-  // ranking general. La NFL no debe aparecer en el ranking de Liga MX.
-  await supabaseAdmin.from('quiniela_ranking').delete().eq('jornada', NFL_JORNADA);
-
-  const { data: partidos, error: partidosError } = await supabaseAdmin
-    .from('quiniela_partidos')
-    .select('id, equipo_local, equipo_visitante, goles_local, goles_visitante, estado, clasificado')
-    .eq('temporada', NFL_TEMPORADA)
-    .eq('jornada', NFL_JORNADA);
-  if (partidosError) {
-    return NextResponse.json({ error: partidosError.message }, { status: 500 });
+  try {
+    return NextResponse.json({ ok: true, ...(await recalcularPuntosNfl(supabaseAdmin)) });
+  } catch (e) {
+    return NextResponse.json({ error: e instanceof Error ? e.message : 'Error al recalcular' }, { status: 500 });
   }
-
-  const ids = (partidos ?? []).map((p: { id: string }) => p.id);
-  if (ids.length === 0) {
-    return NextResponse.json({ ok: true, partidos: 0, predicciones: 0 });
-  }
-
-  const { data: predicciones, error: predsError } = await supabaseAdmin
-    .from('quiniela_predicciones')
-    .select('id, partido_id, clasificado_pred, como_termina_pred')
-    .in('partido_id', ids);
-  if (predsError) {
-    return NextResponse.json({ error: predsError.message }, { status: 500 });
-  }
-
-  const porPartido = new Map(
-    (partidos ?? []).map((p: {
-      id: string; equipo_local: string; equipo_visitante: string;
-      goles_local: number | null; goles_visitante: number | null;
-      estado: string; clasificado: string | null;
-    }) => [p.id, p])
-  );
-
-  const agrupadas: Record<number, string[]> = { 0: [], 1: [], 2: [] };
-  for (const pred of (predicciones ?? []) as {
-    id: string; partido_id: string;
-    clasificado_pred: string | null; como_termina_pred: string | null;
-  }[]) {
-    const partido = porPartido.get(pred.partido_id);
-    const puntos = partido ? calcularPuntosNfl(partido, pred).total : 0;
-    agrupadas[puntos].push(pred.id);
-  }
-
-  for (const [puntos, lista] of Object.entries(agrupadas)) {
-    for (const idsLote of chunk(lista, 100)) {
-      const { error } = await supabaseAdmin
-        .from('quiniela_predicciones')
-        .update({ puntos_ganados: Number(puntos) })
-        .in('id', idsLote);
-      if (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
-      }
-    }
-  }
-
-  // Limpieza final por si el trigger volvió a crear filas durante el proceso.
-  await supabaseAdmin.from('quiniela_ranking').delete().eq('jornada', NFL_JORNADA);
-
-  return NextResponse.json({
-    ok: true,
-    partidos: partidos?.length ?? 0,
-    predicciones: predicciones?.length ?? 0,
-    actualizadas: Object.values(agrupadas).reduce((n, l) => n + l.length, 0),
-  });
 }
