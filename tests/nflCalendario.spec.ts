@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { PLATAFORMAS, canalesDePartido, parsearCanales, type DatosCanales } from '../lib/nflCanales';
-import { leerCalendario } from '../lib/nflCalendario';
+import { fusionarNfl, leerCalendario, novedadesNfl, type PartidoCalendarioNfl } from '../lib/nflCalendario';
 
 // Partidos INVENTADOS (salvo las claves confirmadas), solo para probar las reglas.
 const ids = (o: Partial<DatosCanales> = {}) => canalesDePartido({
@@ -99,5 +99,43 @@ test.describe('calendario NFL', () => {
     const texto = () => 'ViX';
     expect(leerCalendario(semana(3, 2, [bueno]), undefined, texto)[0].canales.map(c => c.id)).toEqual(['vix']);
     expect(leerCalendario(semana(2, 17, [bueno]), undefined, texto)[0].canales).toEqual([]);
+  });
+});
+
+test.describe('calendario NFL: detalles y avisos', () => {
+  const juego = (estado: PartidoCalendarioNfl['estado'], l: number, v: number, id = '1'): PartidoCalendarioNfl => {
+    const p = leerCalendario(semana(2, 16, [evento(id, 'Chicago Bears', 'Green Bay Packers')]))[0];
+    return { ...p, estado, local: { ...p.local, score: l }, visitante: { ...p.visitante, score: v } };
+  };
+
+  test('trae el estadio y el partido de la quiniela solo en playoffs', () => {
+    const e = evento('1', 'Chicago Bears', 'Detroit Lions');
+    Object.assign(e.competitions[0], { venue: { fullName: 'Soldier Field', address: { city: 'Chicago' } } });
+    const q = () => ({ id: 'q1', final: false });
+    expect(leerCalendario(semana(3, 1, [e]), undefined, undefined, q)[0])
+      .toMatchObject({ estadio: 'Soldier Field', ciudad: 'Chicago', quinielaId: 'q1', quinielaFinal: false });
+    expect(leerCalendario(semana(2, 16, [e]), undefined, undefined, q)[0].quinielaId).toBeNull();
+  });
+
+  test('sin avisos en la primera carga, sin cambios ni con partidos nuevos', () => {
+    expect(novedadesNfl(null, [juego('in', 7, 0)])).toEqual([]);
+    expect(novedadesNfl([], [juego('post', 7, 0)])).toEqual([]);
+    expect(novedadesNfl([juego('in', 7, 0)], [juego('in', 7, 0)])).toEqual([]);
+    expect(novedadesNfl([juego('post', 7, 0)], [juego('post', 7, 0)])).toEqual([]);
+  });
+
+  test('avisa puntos y final', () => {
+    expect(novedadesNfl([juego('pre', 0, 0)], [juego('in', 7, 0)]))
+      .toEqual([{ tipo: 'puntos', texto: '¡Puntos de Bears! Bears vs Packers: 7 - 0' }]);
+    expect(novedadesNfl([juego('in', 14, 7)], [juego('in', 14, 10)]))
+      .toEqual([{ tipo: 'puntos', texto: '¡Puntos de Packers! Bears vs Packers: 14 - 10' }]);
+    expect(novedadesNfl([juego('in', 14, 7)], [juego('post', 14, 10)]))
+      .toEqual([{ tipo: 'final', texto: 'Partido finalizado: Bears 14 - 10 Packers' }]);
+  });
+
+  test('una carga incompleta actualiza sin perder partidos', () => {
+    const previos = [juego('in', 0, 0), juego('pre', 0, 0, '2')];
+    expect(fusionarNfl(previos, [juego('in', 7, 0)], true).map(p => [p.id, p.local.score])).toEqual([['1', 7], ['2', 0]]);
+    expect(fusionarNfl(previos, [juego('in', 7, 0)], false)).toHaveLength(1);
   });
 });
