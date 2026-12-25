@@ -50,7 +50,8 @@ export const horaCdmx = (iso: string) => HORA_CDMX.format(new Date(iso));
 
 // ── Lectura de las fuentes ────────────────────────────────
 
-const RONDA_POR_SEMANA_ESPN: Record<number, NflRondaId> = { 1: 'WC', 2: 'DIV', 3: 'CONF', 5: 'SB' };
+// En 2026 ESPN puso el Super Bowl en la semana 4; antes era la 5 y la 4 era el Pro Bowl (AFC/NFC no son equipos válidos).
+const RONDA_POR_SEMANA_ESPN: Record<number, NflRondaId> = { 1: 'WC', 2: 'DIV', 3: 'CONF', 4: 'SB', 5: 'SB' };
 export const SEMANAS_ESPN = Object.keys(RONDA_POR_SEMANA_ESPN).map(Number);
 
 interface EspnPostemporada {

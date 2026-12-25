@@ -104,6 +104,16 @@ test.describe('lectura de fuentes', () => {
     }] }] };
     expect(leerEspn(json, 1)).toEqual([juego({ id: '9', local: null, visitante: null, fecha: null, detalle: 'STATUS_SCHEDULED' })]);
   });
+  test('ESPN: el Super Bowl vale en la semana 4 (2026) o 5, y el Pro Bowl no trae equipos válidos', () => {
+    const json = (home: string, away: string) => ({ events: [{ id: '9', date: '2027-02-14T23:30Z', competitions: [{
+      timeValid: true, status: { type: { name: 'STATUS_SCHEDULED', state: 'pre' } },
+      competitors: [{ homeAway: 'home', team: { displayName: home } }, { homeAway: 'away', team: { displayName: away } }],
+    }] }] });
+    for (const semana of [4, 5]) {
+      expect(leerEspn(json('Chicago Bears', 'Buffalo Bills'), semana)).toMatchObject([{ ronda: 'SB', local: 'Chicago Bears', visitante: 'Buffalo Bills' }]);
+    }
+    expect(leerEspn(json('AFC', 'NFC'), 4)).toMatchObject([{ local: null, visitante: null }]);
+  });
   test('nflverse: hora del Este a UTC y error si cambian las columnas', () => {
     const csv = 'game_id,season,game_type,gameday,gametime,away_team,away_score,home_team,home_score\n'
       + '2026_19_DET_CHI,2026,WC,2027-01-16,16:30,DET,20,CHI,27\n2026_01_LA_SF,2026,REG,2026-09-10,20:15,LA,1,SF,2\n';
