@@ -9,7 +9,7 @@ import { Partido, Prediccion } from '@/types';
 import { marcadorVisible } from '@/lib/envivo';
 import { useMarcadorEnVivo } from '@/lib/useMarcadorEnVivo';
 import { TEMPORADA_ACTIVA, labelJornada, tienePase, getEtiquetaPick } from '@/lib/utils';
-import { esVigente } from '@/lib/archivo';
+import { esDeQuinielaNueva } from '@/lib/archivo';
 
 interface ParticipanteVista {
   key: string;
@@ -34,7 +34,7 @@ function Inicial({ p }: { p: ParticipanteVista }) {
       className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
       style={{ background: 'color-mix(in srgb, var(--br) 20%, transparent)', color: 'var(--accent-gold)' }}
     >
-      {iniciales(p.jugador)}
+      {p.quiniela?.nombre ? p.quiniela.nombre.slice(0, 2).toUpperCase() : iniciales(p.jugador)}
     </div>
   );
 }
@@ -69,7 +69,7 @@ export default function JornadaPage() {
         .eq('temporada', TEMPORADA_ACTIVA)
         .order('fecha_hora');
       const todos = (pData as Partido[]) ?? [];
-      const listaPartidos = todos.filter(esVigente);
+      const listaPartidos = todos.filter(esDeQuinielaNueva);
       setPartidos(listaPartidos);
       if (todos.length > 0 && listaPartidos.length === 0) { setArchivada(true); setLoading(false); return; }
 
@@ -195,7 +195,7 @@ export default function JornadaPage() {
                     <div>
                       <p className="font-semibold text-sm flex items-center gap-1.5 flex-wrap"
                         style={{ color: esYo ? 'var(--accent-gold)' : 'var(--text-primary)' }}>
-                        {mostrarNombre(p.jugador)}
+                        {p.quiniela?.nombre || mostrarNombre(p.jugador)}
                         {esYo && (
                           <span className="text-[9px] bg-orange-600 text-black px-1.5 py-0.5 rounded-full font-black">TÚ</span>
                         )}
@@ -214,7 +214,7 @@ export default function JornadaPage() {
                       </p>
                       {p.quiniela?.nombre && (
                         <span className="text-xs block" style={{ color: 'var(--br)' }}>
-                          🎫 {p.quiniela.nombre}
+                          🎫 boleto de {mostrarNombre(p.jugador)}
                         </span>
                       )}
                     </div>

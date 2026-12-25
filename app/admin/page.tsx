@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import { Bandera } from '@/components/Bandera';
 import LigaLink from '@/components/LigaLink';
 import { LIGAS_SUGERIDAS, ligaPorGrupo } from '@/lib/liga';
-import { esVigente, jornadasArchivadas, LEAGUES_CUP_ARCHIVADA } from '@/lib/archivo';
+import { esDeQuinielaNueva, jornadasArchivadas, LEAGUES_CUP_ARCHIVADA } from '@/lib/archivo';
 import CierrePronosticos from '@/components/admin/CierrePronosticos';
 import NflAvisoAuto from '@/components/admin/NflAvisoAuto';
 
@@ -327,7 +327,7 @@ export default function AdminPage() {
       .not('equipo_local', 'eq', 'A definir')
       .order('fecha_hora');
     const todos = (ps as Partido[]) ?? [];
-    const lista = todos.filter(esVigente);
+    const lista = todos.filter(esDeQuinielaNueva);
     setArchivadas(jornadasArchivadas(todos));
     setPartidos(lista);
     const fechas: Record<string, string> = {};
@@ -1635,6 +1635,9 @@ export default function AdminPage() {
                 Jornada
               </label>
               <div className="flex flex-wrap gap-2">
+                {jornadasVigentes.length === 0 && (
+                  <p className="text-sm" style={{ color: 'var(--mut)' }}>Aún no hay quiniela nueva abierta. NFL se maneja en su propia sección.</p>
+                )}
                 {jornadasVigentes.map(j => (
                   <button
                     key={j}
@@ -1755,6 +1758,9 @@ export default function AdminPage() {
         </button>
         {seccionesAbiertas.pozos && (
         <div className="space-y-2">
+          {pozosCompletos.length === 0 && (
+            <p className="text-sm px-4 py-3" style={{ color: 'var(--mut)' }}>Aún no hay quiniela nueva abierta.</p>
+          )}
           {[...pozosCompletos].sort((a, b) => a.jornada - b.jornada).map(pozo => {
             // J15 es la base de Champions + Liguilla; J5 comparte participaciones de J4.
             const pozoBaseJornada = TEMPORADA_ACTIVA === 'ligamx2026' && pozo.jornada === 5 ? 4 : pozo.jornada;

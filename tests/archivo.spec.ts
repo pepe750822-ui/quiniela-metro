@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { esVigente, jornadasArchivadas } from '../lib/archivo';
+import { esDeQuinielaNueva, esVigente, jornadasArchivadas } from '../lib/archivo';
 
 const lmxVieja = { grupo: 'LMX', fecha_hora: '2026-08-04T23:45:00+00:00' };
 const champions = { grupo: 'UCL6', fecha_hora: '2026-12-09T20:00:00+00:00' };
 const lmxNueva = { grupo: 'LMX1', fecha_hora: '2027-01-09T01:00:00+00:00' };
 
-test('Champions sigue vigente aunque el partido ya haya terminado', () => {
+test('la Champions sigue completa en Calendario aunque el partido ya haya terminado', () => {
   expect(esVigente(champions)).toBe(true);
   expect(esVigente({ grupo: 'UCL', fecha_hora: '2026-09-08T16:45:00+00:00' })).toBe(true);
 });
@@ -25,12 +25,19 @@ test('la nueva Liga MX aparece sola', () => {
   expect(esVigente(lmxNueva)).toBe(true);
 });
 
-test('una jornada se archiva solo si no le queda ningún partido vigente', () => {
+test('las quinielas arrancan de cero: la Champions ya jugada no cuenta, la que viene sí', () => {
+  expect(esDeQuinielaNueva(champions)).toBe(false);
+  expect(esDeQuinielaNueva(lmxNueva)).toBe(true);
+  expect(esDeQuinielaNueva({ grupo: 'UCL7', fecha_hora: '2027-01-19T20:00:00+00:00' })).toBe(true);
+});
+
+test('una jornada se archiva si todos sus partidos son de quinielas pasadas', () => {
   const r = jornadasArchivadas([
     { jornada: 1, ...lmxVieja },
     { jornada: 17, ...lmxVieja },
     { jornada: 17, ...champions },
+    { jornada: 18, ...champions },
     { jornada: 18, ...lmxNueva },
   ]);
-  expect([...r]).toEqual([1]);
+  expect([...r]).toEqual([1, 17]);
 });

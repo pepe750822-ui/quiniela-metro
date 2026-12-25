@@ -7,7 +7,9 @@ import { supabase } from '@/lib/supabase';
 import { Partido, Prediccion, DraftPrediccion, Pozo } from '@/types';
 import { getNombreJornada, getFechaKey, equiposE32, BANDERAS_EQUIPOS, getMontoJornada, TEMPORADA_ACTIVA, getNombreJornadaLigaMX, LOGOS_LIGAMX, JORNADA_CHAMPIONS_LIGUILLA, getEtiquetaLiguilla, tienePase, getFaltaElegir } from '@/lib/utils';
 import { Bandera } from '@/components/Bandera';
-import { esVigente } from '@/lib/archivo';
+import { esDeQuinielaNueva } from '@/lib/archivo';
+import SinQuiniela from '@/components/SinQuiniela';
+import Encabezado from '@/components/ui/Encabezado';
 import { ModoCierre, partidoBloqueado, cargarModoCierre } from '@/lib/cierre';
 import PartidoCard from '@/components/PartidoCard';
 import { useMarcadorEnVivo } from '@/lib/useMarcadorEnVivo';
@@ -335,6 +337,7 @@ export default function PrediccionesPage() {
   // En ligamx2026 la jornada por defecto es la ultima con partidos; no se carga nada hasta conocerla
   // para no crear participaciones en una jornada equivocada.
   const [jornadaResuelta, setJornadaResuelta] = useState(TEMPORADA_ACTIVA !== 'ligamx2026');
+  const [sinQuiniela, setSinQuiniela]     = useState(false);
   const [pozo, setPozo]                   = useState<Pozo | null>(null);
   const selectorRef                       = useRef<HTMLDivElement>(null);
   const initialScrollDone                 = useRef(false);
@@ -410,12 +413,15 @@ export default function PrediccionesPage() {
       .select('jornada, grupo, fecha_hora')
       .eq('temporada', TEMPORADA_ACTIVA)
       .order('jornada')
-      .then(({ data }) => {
-        const unicas = [...new Set((data ?? []).filter(esVigente).map((p: { jornada: number }) => p.jornada))];
+      .then(({ data, error }) => {
+        if (error) { toast.error('No se pudieron cargar las jornadas. Recarga la página.'); return; }
+        const unicas = [...new Set((data ?? []).filter(esDeQuinielaNueva).map((p: { jornada: number }) => p.jornada))];
         setJornadas(unicas);
+        // Sin quiniela abierta no se resuelve ninguna jornada: así no se cargan pronósticos ni pagos viejos.
+        if (TEMPORADA_ACTIVA === 'ligamx2026' && unicas.length === 0) { setSinQuiniela(true); return; }
         if (TEMPORADA_ACTIVA === 'ligamx2026' && unicas.length > 0) setJornada(Math.max(...unicas));
         setJornadaResuelta(true);
-      }, () => setJornadaResuelta(true));
+      });
   }, [router]);
 
   const cargarQuinielas = useCallback(async (uid: string, j: number) => {
@@ -504,7 +510,7 @@ export default function PrediccionesPage() {
       query = query.lt('fecha_hora', '2026-08-07T23:00:00Z');
     }
     const { data } = await query.order('fecha_hora');
-    setPartidos(((data as Partido[]) ?? []).filter(esVigente));
+    setPartidos(((data as Partido[]) ?? []).filter(esDeQuinielaNueva));
   }, [jornada]);
 
   const cargarPredicciones = useCallback(async () => {
@@ -983,6 +989,19 @@ export default function PrediccionesPage() {
     boxShadow: disabled ? 'none' : 'none',
     cursor: disabled ? 'not-allowed' : 'pointer',
   });
+
+  if (!jornadaResuelta) {
+    return (
+      <main className="max-w-lg mx-auto px-4 pb-24" style={{ paddingTop: 'max(20px, calc(env(safe-area-inset-top) + 12px))' }}>
+        <Encabezado titulo="Mi quiniela" subtitulo="Tus pronósticos" />
+        {sinQuiniela ? <SinQuiniela /> : (
+        <div className="flex justify-center py-12">
+          <div className="h-8 w-8 border-2 rounded-full animate-spin" style={{ borderColor: 'var(--br)', borderTopColor: 'transparent' }} />
+        </div>
+        )}
+      </main>
+    );
+  }
 
   // ══════════════════════════════════════════════════════════════════════════
   return (

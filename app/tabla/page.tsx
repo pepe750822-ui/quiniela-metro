@@ -9,7 +9,9 @@ import { Bandera } from '@/components/Bandera';
 import { getNombreJornada, getNombreJornadaLigaMX, labelJornada, BANDERAS_EQUIPOS, LOGOS_LIGAMX, TEMPORADA_ACTIVA, getBonoPase, getEtiquetaLiguilla, tienePase } from '@/lib/utils';
 import ReglasFaseFinal from '@/components/ReglasFaseFinal';
 import DesempateTabla from '@/components/DesempateTabla';
-import { esVigente } from '@/lib/archivo';
+import { esDeQuinielaNueva } from '@/lib/archivo';
+import SinQuiniela from '@/components/SinQuiniela';
+import Encabezado from '@/components/ui/Encabezado';
 import { calcularJornadaActual } from '@/lib/jornadaActual';
 import { JORNADA_DESEMPATE, cargarDesempateJ11, DESEMPATE_POZO_J11, cargarDesempatePozoJ11, DesempateRow } from '@/lib/desempate';
 import Metrin from '@/components/ui/Metrin';
@@ -35,7 +37,7 @@ const jornadaInicial = () => {
 
 export default function TablaPage() {
   const [jornada, setJornada]           = useState(jornadaInicial);
-  const [jornadasDisponibles, setJornadasDisponibles] = useState<number[]>([1]);
+  const [jornadasDisponibles, setJornadasDisponibles] = useState<number[]>([]);
   const [partidos, setPartidos]         = useState<any[]>([]);
   const [jugadores, setJugadores]       = useState<any[]>([]);
   const [predicciones, setPredicciones] = useState<any[]>([]);
@@ -88,7 +90,7 @@ export default function TablaPage() {
           .select('jornada, estado, grupo, fecha_hora')
           .eq('temporada', TEMPORADA_ACTIVA)
           .order('jornada');
-        const partidosJornada = ((data ?? []) as { jornada: number; estado: string | null; grupo: string | null; fecha_hora: string }[]).filter(esVigente);
+        const partidosJornada = ((data ?? []) as { jornada: number; estado: string | null; grupo: string | null; fecha_hora: string }[]).filter(esDeQuinielaNueva);
         const unicas = [...new Set(partidosJornada.map(p => p.jornada))];
         if (unicas.length > 0) {
           setJornadasDisponibles(unicas);
@@ -105,7 +107,7 @@ export default function TablaPage() {
   }, []);
 
   useEffect(() => {
-    if (!jornadaLista) return;
+    if (!jornadaLista || jornadasDisponibles.length === 0) return;
     refreshData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jornada, jornadaLista]);
@@ -413,18 +415,12 @@ export default function TablaPage() {
   };
 
   const getPred = (userId: string, partidoId: string, quinielaExtraId: string | null) => {
-    let pred = predicciones.find((p: any) =>
+    // Cada boleto es una entrada aparte: nunca se muestran los pronósticos de otro boleto del mismo jugador.
+    return predicciones.find((p: any) =>
       p.user_id === userId &&
       p.partido_id === partidoId &&
-      p.quiniela_extra_id === quinielaExtraId
-    );
-    if (!pred && quinielaExtraId === null) {
-      pred = predicciones.find((p: any) =>
-        p.user_id === userId &&
-        p.partido_id === partidoId
-      );
-    }
-    return pred ?? null;
+      (p.quiniela_extra_id ?? null) === (quinielaExtraId ?? null)
+    ) ?? null;
   };
 
   const iniciales = (userId: string) => {
@@ -638,15 +634,11 @@ export default function TablaPage() {
       )
     );
 
-  // Las columnas solo muestran partidos vigentes; los totales y el CSV siguen contando todos los de la jornada.
-  const partidosVista = partidos.filter(esVigente);
-  const hayArchivados = partidosVista.length < partidos.length;
+  const partidosMitad1 = partidos.slice(0, 12);
+  const partidosMitad2 = partidos.slice(12);
 
-  const partidosMitad1 = partidosVista.slice(0, 12);
-  const partidosMitad2 = partidosVista.slice(12);
-
-  const finalizados = partidosVista.filter((p: any) => p.estado === 'finalizado');
-  const pendientes  = partidosVista.filter((p: any) => p.estado !== 'finalizado');
+  const finalizados = partidos.filter((p: any) => p.estado === 'finalizado');
+  const pendientes  = partidos.filter((p: any) => p.estado !== 'finalizado');
 
   // Para ligamx2026 J6: separar LC Cuartos de Liga MX J6
   const esJ6LC = TEMPORADA_ACTIVA === 'ligamx2026' && jornada === 6;
@@ -684,7 +676,7 @@ export default function TablaPage() {
   };
   // All J8 partidos sorted chronologically
   const j8Sorted: any[] = esJ8Multi
-    ? [...partidosVista].sort((a, b) => new Date(a.fecha_hora).getTime() - new Date(b.fecha_hora).getTime())
+    ? [...partidos].sort((a, b) => new Date(a.fecha_hora).getTime() - new Date(b.fecha_hora).getTime())
     : [];
   // Consecutive runs of same grupo (for column-group headers in thead)
   const j8Runs: { key: string; count: number; meta: typeof J8_GRUPO_META[string] }[] = [];
@@ -732,8 +724,8 @@ export default function TablaPage() {
       return (
         <tr key={part.id} style={{ borderBottom: '0.5px solid #ddd' }}>
           <td style={{ background: '#f5f5f5', padding: '3px 4px', fontWeight: 'bold', fontSize: '8px' }}>
-            {nombre}
-            {quinielaNombre && <div style={{ color: 'var(--br)', fontSize: '7px' }}>{quinielaNombre}</div>}
+            {quinielaNombre || nombre}
+            {quinielaNombre && <div style={{ color: 'var(--br)', fontSize: '7px' }}>boleto de {nombre}</div>}
           </td>
           {mitad.map((partido: any) => {
             const pred = getPred(part.user_id, partido.id, part.quiniela_extra_id);
@@ -780,6 +772,19 @@ export default function TablaPage() {
     </tr>
   );
 
+  if (jornadasDisponibles.length === 0) {
+    return (
+      <main className="max-w-lg mx-auto px-4 pb-24" style={{ paddingTop: 'max(20px, calc(env(safe-area-inset-top) + 12px))' }}>
+        <Encabezado titulo="Tabla" subtitulo="Pronósticos de todos" />
+        {jornadaLista ? <SinQuiniela /> : (
+        <div className="flex justify-center py-12">
+          <div className="h-8 w-8 border-2 rounded-full animate-spin" style={{ borderColor: 'var(--br)', borderTopColor: 'transparent' }} />
+        </div>
+        )}
+      </main>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-base pb-24">
       <div className="px-4 pb-4" style={{ paddingTop: 'max(20px, calc(env(safe-area-inset-top) + 12px))' }}>
@@ -793,9 +798,7 @@ export default function TablaPage() {
               Tabla J{jornada}
             </h1>
             <p className="text-[14px] font-medium mt-0.5 truncate" style={{ color: 'var(--mut)' }}>
-              {TEMPORADA_ACTIVA === 'ligamx2026'
-                ? labelJornada(jornada)
-                : 'Tabla de puntos'}
+              {TEMPORADA_ACTIVA === 'ligamx2026' ? 'Pronósticos de todos' : 'Tabla de puntos'}
             </p>
           </div>
           <div className="ml-auto flex gap-2">
@@ -1390,14 +1393,14 @@ export default function TablaPage() {
                       </span>
                       <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
                         style={{ background: 'color-mix(in srgb, var(--br) 20%, transparent)', border: '1px solid color-mix(in srgb, var(--br) 30%, transparent)', color: 'var(--br)' }}>
-                        {iniciales(part.user_id)}
+                        {part.quiniela?.nombre ? part.quiniela.nombre.substring(0, 2).toUpperCase() : iniciales(part.user_id)}
                       </div>
                       <div>
                         <p className="font-bold text-sm whitespace-nowrap text-slate-900 dark:text-white" style={{ fontFamily: 'var(--font-sans)' }}>
-                          {mostrarNombre(part.user_id)}
+                          {part.quiniela?.nombre || mostrarNombre(part.user_id)}
                         </p>
                         {part.quiniela?.nombre && (
-                          <p className="text-[10px]" style={{ color: 'var(--br)' }}>🎫 {part.quiniela.nombre}</p>
+                          <p className="text-[10px]" style={{ color: 'var(--br)' }}>🎫 boleto de {mostrarNombre(part.user_id)}</p>
                         )}
                         {esAdmin && jugador?.referencia_admin && (
                           <p className="text-xs text-blue-400">📋 {jugador.referencia_admin}</p>
@@ -1569,12 +1572,6 @@ export default function TablaPage() {
         )}
       </div>
 
-      {hayArchivados && (
-        <p className="px-4 mt-4 text-[13px]" style={{ color: 'var(--mut)' }}>
-          El total incluye también los partidos ya archivados de esta jornada.
-        </p>
-      )}
-
       {/* Leyenda */}
       <div className="px-4 mt-4 flex flex-wrap gap-4 text-xs leyenda" style={{ color: 'var(--mut)' }}>
         {(jornada < 5 || (TEMPORADA_ACTIVA === 'ligamx2026' && jornada <= 5)) ? (
@@ -1628,7 +1625,7 @@ export default function TablaPage() {
         {/* Primera hoja: partidos 1-12 */}
         <div>
           <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '18px', color: '#e65100', marginBottom: '4px' }}>
-            📊 TABLA DE PUNTOS — J{jornada} (Partidos 1–{Math.min(12, partidosVista.length)})
+            📊 TABLA DE PUNTOS — J{jornada} (Partidos 1–{Math.min(12, partidos.length)})
           </h1>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '8px' }}>
             <thead>{renderHeadersPrint(partidosMitad1)}</thead>
@@ -1640,7 +1637,7 @@ export default function TablaPage() {
         {partidosMitad2.length > 0 && (
           <div style={{ pageBreakBefore: 'always' }}>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '18px', color: '#e65100', marginBottom: '4px' }}>
-              📊 TABLA DE PUNTOS — J{jornada} (Partidos 13–{partidosVista.length})
+              📊 TABLA DE PUNTOS — J{jornada} (Partidos 13–{partidos.length})
             </h1>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '8px' }}>
               <thead>{renderHeadersPrint(partidosMitad2)}</thead>

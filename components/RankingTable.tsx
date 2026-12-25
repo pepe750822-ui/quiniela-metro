@@ -10,11 +10,14 @@ interface Props {
   jornada?: number | 'general';
 }
 
-const mostrarNombre = (j?: Jugador | null) =>
+const nombreJugador = (j?: Jugador | null) =>
   j?.apodo ?? j?.nombre?.split(' ')[0] ?? 'Jugador';
 
+// Un boleto extra (p. ej. el de un hijo) es otra entrada: va con su propio nombre para que no parezca repetido.
+const mostrarNombre = (j?: Jugador | null) => j?.quiniela_nombre || nombreJugador(j);
+
 const iniciales = (j?: Jugador | null) => {
-  const texto = j?.apodo ?? j?.nombre ?? '?';
+  const texto = j?.quiniela_nombre || j?.apodo || j?.nombre || '?';
   return texto.slice(0, 2).toUpperCase();
 };
 
@@ -78,7 +81,7 @@ export default function RankingTable({ ranking, userId, pendienteIds, jornada }:
                 </p>
                 {entry.jugador?.quiniela_nombre && (
                   <span className="text-[12px] text-center block truncate max-w-full" style={{ color: 'var(--br)' }}>
-                    {entry.jugador.quiniela_nombre}
+                    boleto de {nombreJugador(entry.jugador)}
                   </span>
                 )}
                 <p className="font-display mt-1" style={{ fontSize: tamPuntos, color: 'var(--ink)', lineHeight: 1 }}>
@@ -156,7 +159,7 @@ export default function RankingTable({ ranking, userId, pendienteIds, jornada }:
                   </p>
                   {entry.jugador?.quiniela_nombre && (
                     <span className="text-xs block" style={{ color: 'var(--br)' }}>
-                      🎫 {entry.jugador.quiniela_nombre}
+                      🎫 boleto de {nombreJugador(entry.jugador)}
                     </span>
                   )}
                   <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
@@ -224,7 +227,7 @@ export default function RankingTable({ ranking, userId, pendienteIds, jornada }:
                   </p>
                   {entry.jugador?.quiniela_nombre && (
                     <span className="text-xs block" style={{ color: 'var(--br)' }}>
-                      🎫 {entry.jugador.quiniela_nombre}
+                      🎫 boleto de {nombreJugador(entry.jugador)}
                     </span>
                   )}
                   <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>

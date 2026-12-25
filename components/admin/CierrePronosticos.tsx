@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase';
 import { TEMPORADA_ACTIVA } from '@/lib/utils';
-import { esVigente } from '@/lib/archivo';
+import { esDeQuinielaNueva } from '@/lib/archivo';
 import { Partido } from '@/types';
 import { ModoCierre, TABLA_CIERRE, cargarModosCierre, partidoBloqueado } from '@/lib/cierre';
 
@@ -35,7 +35,7 @@ export default function CierrePronosticos() {
         .order('fecha_hora'),
       cargarModosCierre(TEMPORADA_ACTIVA),
     ]);
-    const ps = ((data ?? []) as (PartidoMin & { grupo: string | null })[]).filter(esVigente);
+    const ps = ((data ?? []) as (PartidoMin & { grupo: string | null })[]).filter(esDeQuinielaNueva);
     setPartidos(ps);
     setModos(m);
     setJornada(prev => {
@@ -98,6 +98,7 @@ export default function CierrePronosticos() {
               className="w-full rounded-xl px-3 py-2.5 text-sm outline-none"
               style={{ background: 'var(--bg-card-hover)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
             >
+              {jornadas.length === 0 && <option value="">Sin quiniela abierta</option>}
               {jornadas.map(j => (
                 <option key={j} value={j}>
                   Jornada {j}{modos[j] && modos[j] !== 'auto' ? ` · ${modos[j]}` : ''}
