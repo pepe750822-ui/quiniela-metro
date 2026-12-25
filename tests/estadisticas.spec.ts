@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { buscarLiga, parseStandings, sinJuegos, vistaConferencia, traducirNota } from '../lib/estadisticas';
+import { buscarLiga, parseStandings, sinJuegos, vistaConferencia, traducirNota, urlStandings, LIGAS } from '../lib/estadisticas';
 
 // Todos los equipos y números de este archivo son INVENTADOS, solo para probar el parser.
 const liga = (id: string) => buscarLiga(id)!;
@@ -102,5 +102,68 @@ test.describe('Parser de estadísticas', () => {
   test('nota desconocida se muestra tal cual', () => {
     expect(traducirNota('Algo nuevo', 'premier')).toBe('Algo nuevo');
     expect(traducirNota('Relegation', 'premier')).toBe('Descenso');
+  });
+});
+
+// Fórmula 1: `carreras` marca cada carrera como corrida o no, en orden de calendario.
+const carreras = (corridas: boolean[]) => [
+  ...corridas.map((played, i) => ({ name: `C${i}`, played, value: 0 })),
+  { name: 'overall', type: 'overall' },
+];
+const piloto = (nombre: string, rank: number, pts: number, corridas: boolean[]) => ({
+  athlete: { displayName: nombre, abbreviation: `${nombre[0]}XX`, flag: { href: 'https://ejemplo.test/bandera.png' } },
+  stats: [st('rank', rank), st('championshipPts', pts), ...carreras(corridas)],
+});
+const escuderia = (nombre: string, rank: number, pts: number, color: string) => ({
+  team: { displayName: nombre, abbreviation: 'ZZ', color },
+  stats: [st('rank', rank), st('points', pts), ...carreras([true, false, true])],
+});
+const f1 = (pilotos: object[], escuderias: object[] = []) => ({
+  children: [
+    { name: 'Driver Standings', standings: { season: '2026', entries: pilotos } },
+    { name: 'Constructor Standings', standings: { season: '2026', entries: escuderias } },
+  ],
+});
+
+test.describe('Fórmula 1', () => {
+  const l = liga('f1');
+
+  test('es la novena liga y su URL no lleva level', () => {
+    expect(LIGAS).toHaveLength(9);
+    expect(LIGAS.at(-1)).toBe(l);
+    expect(urlStandings(l)).toBe('https://site.api.espn.com/apis/v2/sports/racing/f1/standings');
+    expect(urlStandings(l, 2025)).toBe('https://site.api.espn.com/apis/v2/sports/racing/f1/standings?season=2025');
+  });
+
+  test('pilotos y escuderías: campos, orden, diferencia y carreras', () => {
+    const t = parseStandings(f1(
+      [piloto('Segundo', 2, 90, [true, false, false]), piloto('Primero', 1, 191, [true, false, true]), piloto('Tercero', 3, 90, [true, false, true])],
+      [escuderia('Roja', 2, 100, 'DC0000'), escuderia('Verde', 1, 100, 'no-es')],
+    ), l);
+    expect(t.anio).toBe(2026);
+    expect(t.grupos.map(g => g.nombre)).toEqual(['Pilotos', 'Escuderías']);
+    const [pilotos, escuderias] = t.grupos.map(g => g.equipos);
+    expect(pilotos.map(e => e.nombre)).toEqual(['Primero', 'Segundo', 'Tercero']);
+    expect(pilotos.map(e => e.dif.t)).toEqual(['–', '-101', '-101']);
+    expect(pilotos[0].dif.v).toBe(0);
+    expect(pilotos.map(e => e.jj.v)).toEqual([2, 1, 2]);
+    expect([pilotos[0].abreviatura, pilotos[0].logo, pilotos[0].zona]).toEqual(['PXX', 'https://ejemplo.test/bandera.png', null]);
+    expect(escuderias.map(e => [e.nombre, e.abreviatura, e.logo, e.dif.t])).toEqual([['Verde', 'VER', null, '–'], ['Roja', 'ROJ', null, '0']]);
+    expect(escuderias[0].zona).toBeNull();
+    expect(escuderias[1].zona).toEqual({ color: '#DC0000', texto: 'Roja' });
+  });
+
+  test('campeón solo si la última carrera ya se corrió y hay ventaja', () => {
+    const campeones = (a: number, b: number, corridas: boolean[]) =>
+      parseStandings(f1([piloto('A', 1, a, corridas), piloto('B', 2, b, corridas)]), l)
+        .grupos[0].equipos.map(e => e.clasificado);
+    expect(campeones(50, 40, [true, false, true])).toEqual([true, false]); // cancelada en medio
+    expect(campeones(50, 40, [true, true, false])).toEqual([false, false]);
+    expect(campeones(50, 50, [true, false, true])).toEqual([false, false]);
+  });
+
+  test('sinJuegos cuando nadie ha corrido', () => {
+    expect(sinJuegos(parseStandings(f1([piloto('A', 1, 0, [false, false])]), l))).toBe(true);
+    expect(sinJuegos(parseStandings(f1([piloto('A', 1, 5, [true, false])]), l))).toBe(false);
   });
 });
