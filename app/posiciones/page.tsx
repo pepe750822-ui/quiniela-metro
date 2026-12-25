@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Bandera } from '@/components/Bandera';
+import { esVigente } from '@/lib/archivo';
 import { LOGOS_LIGAMX, TEMPORADA_ACTIVA } from '@/lib/utils';
 import Metrin, { MetrinCargando } from '@/components/ui/Metrin';
 
@@ -260,7 +261,9 @@ export default function PosicionesPage() {
   const [rowsLigamx, setRowsLigamx] = useState<Row[]>([]);
   const [rowsMls, setRowsMls]       = useState<Row[]>([]);
   const [loading, setLoading]       = useState(true);
-  const [tab, setTab]               = useState<'lmx' | 'ucl'>('lmx');
+  const [tab, setTab]               = useState<'lmx' | 'ucl'>('ucl');
+  // La tabla de Liga MX regresa sola cuando se carguen partidos del nuevo torneo.
+  const [hayLigaMX, setHayLigaMX]   = useState(false);
 
   const esLigaMX = TEMPORADA_ACTIVA === 'ligamx2026';
 
@@ -356,7 +359,15 @@ export default function PosicionesPage() {
   };
 
   useEffect(() => {
-    if (esLigaMX) return;
+    if (esLigaMX) {
+      supabase
+        .from('quiniela_partidos')
+        .select('grupo, fecha_hora')
+        .eq('temporada', TEMPORADA_ACTIVA)
+        .like('grupo', 'LMX%')
+        .then(({ data }) => setHayLigaMX((data ?? []).some(esVigente)));
+      return;
+    }
     cargar();
   }, []);
 
@@ -378,16 +389,16 @@ export default function PosicionesPage() {
       </h1>
       <p className="text-[14px] font-medium mt-1 mb-4" style={{ color: 'var(--mut)' }}>
         {esLigaMX
-          ? (tab === 'ucl' ? 'Fase de liga · 36 equipos' : 'Apertura 2026 · tabla oficial')
+          ? (tab === 'ucl' ? 'Fase de liga · 36 equipos' : 'Tabla oficial')
           : `Solo partidos finalizados · ${TEMPORADA_ACTIVA}`}
       </p>
 
       <Metrin accion="balon" className="mb-4" consejos={[
         'Esta tabla se actualiza sola cuando termina cada partido.',
-        '¿Quién llega a la Liguilla? Échale ojo antes de llenar tu quiniela.',
+        'Échale ojo a la tabla antes de llenar tu quiniela.',
       ]} />
 
-      {esLigaMX && (
+      {esLigaMX && hayLigaMX && (
         <div className="flex gap-2 mb-4" role="tablist">
           {([['lmx', 'Liga MX'], ['ucl', 'Champions']] as const).map(([key, label]) => (
             <button

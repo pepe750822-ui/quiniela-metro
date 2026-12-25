@@ -8,6 +8,8 @@ import RankingTable from '@/components/RankingTable';
 import DesempateTabla from '@/components/DesempateTabla';
 import { JORNADA_DESEMPATE, cargarDesempateJ11, DESEMPATE_POZO_J11, cargarDesempatePozoJ11, DesempateRow } from '@/lib/desempate';
 import { getNombreJornada, getMontoJornada, TEMPORADA_ACTIVA, getNombreJornadaLigaMX, JORNADA_CHAMPIONS_LIGUILLA, JORNADA_TERMINADA_INVISIBLE } from '@/lib/utils';
+import { jornadasArchivadas, LEAGUES_CUP_ARCHIVADA } from '@/lib/archivo';
+import SinQuiniela from '@/components/SinQuiniela';
 import { cargarJornadaActual } from '@/lib/jornadaActual';
 import { NFL_CUOTA, NFL_JORNADA, NFL_MODO_PREVIEW, NFL_TEMPORADA, NFL_TOTAL_PARTIDOS } from '@/lib/nfl';
 import Link from 'next/link';
@@ -26,7 +28,8 @@ const staggerContainer = {
 
 const INAUGURAL = new Date('2026-06-11T20:00:00Z'); // 15:00 CDMX = 20:00 UTC
 
-const JORNADA_INICIAL = TEMPORADA_ACTIVA === 'ligamx2026' ? 11 : 1;
+// Mientras se sabe cuál es la jornada actual (o si no hay quiniela abierta) se queda en General.
+const JORNADA_INICIAL = TEMPORADA_ACTIVA === 'ligamx2026' ? 'general' as const : 1;
 
 const labelJornada = (j: number) =>
   TEMPORADA_ACTIVA === 'ligamx2026' ? getNombreJornadaLigaMX(j) : getNombreJornada(j);
@@ -129,6 +132,7 @@ export default function DashboardPage() {
   const [userId, setUserId]                     = useState<string | undefined>();
   const [loading, setLoading]                   = useState(true);
   const [pozos, setPozos]                       = useState<Pozo[]>([]);
+  const [pozosListos, setPozosListos]           = useState(false);
   const [pozoNfl, setPozoNfl]                   = useState<Pozo | null>(null);
   const [pendienteIds, setPendienteIds]         = useState<string[]>([]);
   const [pagadosIds, setPagadosIds]             = useState<string[]>([]);
@@ -156,27 +160,31 @@ export default function DashboardPage() {
     const miCarga = ++cargaId.current;
     setLoading(true);
 
-    // ── General Liga MX: acumulado de la temporada (quiniela principal, solo jornadas pagadas) ──
+    // ── General Liga MX: acumulado de las quinielas nuevas (quiniela principal, solo jornadas pagadas) ──
     if (jornadaSeleccionada === 'general' && TEMPORADA_ACTIVA === 'ligamx2026') {
       // J4+J5 y J6+J7 se pagan como una sola quiniela.
       const grupoJ = (jr: number) => (jr === 5 ? 4 : jr === 7 ? 6 : jr);
 
-      const { data: partsG } = await supabase
+      const { data: partidosG } = await supabase
+        .from('quiniela_partidos')
+        .select('id, jornada, estado, grupo, fecha_hora')
+        .eq('temporada', TEMPORADA_ACTIVA);
+      const archivadasG = jornadasArchivadas(partidosG ?? []);
+
+      const { data: partsData } = await supabase
         .from('quiniela_participaciones')
         .select('user_id, jornada')
         .eq('temporada', TEMPORADA_ACTIVA)
         .eq('pagado', true)
         .is('quiniela_extra_id', null);
-      const pagadoG = new Set((partsG ?? []).map((p: { user_id: string; jornada: number }) => `${p.user_id}:${grupoJ(p.jornada)}`));
-      const userIdsG = [...new Set((partsG ?? []).map((p: { user_id: string }) => p.user_id))];
+      const partsG = (partsData ?? []).filter((p: { jornada: number }) => !archivadasG.has(p.jornada));
+      const pagadoG = new Set(partsG.map((p: { user_id: string; jornada: number }) => `${p.user_id}:${grupoJ(p.jornada)}`));
+      const userIdsG = [...new Set(partsG.map((p: { user_id: string }) => p.user_id))];
 
-      const { data: partidosG } = await supabase
-        .from('quiniela_partidos')
-        .select('id, jornada')
-        .eq('temporada', TEMPORADA_ACTIVA)
-        .eq('estado', 'finalizado');
       const jornadaDePartido: Record<string, number> = {};
-      (partidosG ?? []).forEach((pt: { id: string; jornada: number }) => { jornadaDePartido[pt.id] = pt.jornada; });
+      (partidosG ?? []).forEach((pt: { id: string; jornada: number; estado: string | null }) => {
+        if (pt.estado === 'finalizado' && !archivadasG.has(pt.jornada)) jornadaDePartido[pt.id] = pt.jornada;
+      });
       const partidoIdsG = Object.keys(jornadaDePartido);
 
       // Predicciones en bloques (el API devuelve máximo 1000 filas por consulta)
@@ -668,6 +676,9 @@ export default function DashboardPage() {
           .select('id, pagado, jornada, quiniela_extra_id, quiniela:quiniela_extra(nombre)')
           .eq('user_id', uid)
           .eq('pagado', false)
+          .eq('temporada', TEMPORADA_ACTIVA)
+          .order('jornada', { ascending: false })
+          .limit(1)
           .maybeSingle();
         setParticipacionPendiente(participacionPend ? {
           ...participacionPend,
@@ -697,7 +708,13 @@ export default function DashboardPage() {
           ? { ...p, participantes: count, total_mxn: count * getMontoJornada(JORNADA_CHAMPIONS_LIGUILLA) }
           : p);
       }
-      setPozos(lista);
+      const { data: partidosTemporada } = await supabase
+        .from('quiniela_partidos')
+        .select('jornada, grupo, fecha_hora')
+        .eq('temporada', TEMPORADA_ACTIVA);
+      const archivadas = jornadasArchivadas(partidosTemporada ?? []);
+      setPozos(lista.filter(p => !archivadas.has(p.jornada)));
+      setPozosListos(true);
 
       const { data: nfl } = await supabase
         .from('quiniela_pozo')
@@ -830,7 +847,7 @@ export default function DashboardPage() {
       .map((entry, i) => {
         const medals = ['🥇', '🥈', '🥉'];
         const medal = medals[i] || `${i + 1}.`;
-        const nombre = entry.jugador?.apodo || entry.jugador?.nombre?.split(' ')[0] || 'Jugador';
+        const nombre = entry.jugador?.quiniela_nombre || entry.jugador?.apodo || entry.jugador?.nombre?.split(' ')[0] || 'Jugador';
         return `${medal} ${nombre} — ${entry.puntos_total} pts`;
       })
       .join('\n');
@@ -865,7 +882,7 @@ export default function DashboardPage() {
             {typeof jornadaSeleccionada === 'number' ? `Jornada ${jornadaSeleccionada}` : 'Ranking'}
           </h1>
           <p className="text-[14px] font-medium mt-0.5" style={{ color: 'var(--mut)' }}>
-            Liga MX Apertura 2026 · Quiniela Metro
+            Quiniela Metro
           </p>
         </div>
       </header>
@@ -1010,8 +1027,8 @@ export default function DashboardPage() {
         </motion.div>
       )}
 
-      {/* Solo visible para el usuario actual si tiene pago pendiente */}
-      {participacionPendiente && getMontoJornada(participacionPendiente.jornada) > 0 && (
+      {/* Solo visible para el usuario actual si tiene pago pendiente de una jornada con pozo abierto */}
+      {participacionPendiente && pozos.some(p => p.jornada === participacionPendiente.jornada && p.estado === 'abierto') && getMontoJornada(participacionPendiente.jornada) > 0 && (
         <div className="rounded-[20px] overflow-hidden" style={{ background: 'color-mix(in srgb, var(--rs) 16%, var(--sf))', border: '2px solid var(--rs)', animation: 'fadeInUp 0.5s ease-out 0.28s both' }}>
           <div className="flex items-start gap-3 p-4">
             <span className="flex items-center justify-center rounded-[10px] shrink-0" style={{ width: 40, height: 40, background: 'var(--rs)', color: '#2B1D00' }}>
@@ -1057,7 +1074,7 @@ export default function DashboardPage() {
           <div className="px-4 pb-4">
           <a
             href={`https://wa.me/525523269241?text=${encodeURIComponent(
-              '¡Hola! Ya realicé mi pago para la Quiniela Metro Mundial 2026 🏆\n\n' +
+              '¡Hola! Ya realicé mi pago para la Quiniela Metro 🏆\n\n' +
               'Por favor confirma mi participación.\n\n' +
               'Nombre: ' + (userName || '') + '\n' +
               'Quiniela: ' + (participacionPendiente?.quiniela?.nombre || 'Principal') + '\n' +
@@ -1075,6 +1092,7 @@ export default function DashboardPage() {
       )}
 
       {/* Ranking por jornada */}
+      {pozosListos && TEMPORADA_ACTIVA === 'ligamx2026' && jornadasDisponibles.length === 0 ? <SinQuiniela /> : (
       <div style={{ animation: 'fadeInUp 0.5s ease-out 0.3s both' }}>
         <h2 className="font-display text-[22px] mb-3" style={{ color: 'var(--ink)' }}>
           {jornadaSeleccionada === 'general' ? 'Clasificación general'
@@ -1084,7 +1102,7 @@ export default function DashboardPage() {
 
         <div className="flex gap-2 mb-4 overflow-x-auto -mx-4 px-4 pb-1" style={{ scrollbarWidth: 'none' }}>
           {((TEMPORADA_ACTIVA === 'ligamx2026'
-            ? (['general', 'lc_total', ...jornadasDisponibles] as (number | 'general' | 'lc_total')[])
+            ? (['general', ...(LEAGUES_CUP_ARCHIVADA ? [] : ['lc_total']), ...jornadasDisponibles] as (number | 'general' | 'lc_total')[])
             : (['general', ...jornadasDisponibles] as (number | 'general')[])
           ) as (number | 'general' | 'lc_total')[]).map(j => (
             <button
@@ -1140,14 +1158,14 @@ export default function DashboardPage() {
                       className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0"
                       style={{ background: 'var(--sf)', border: '2px solid var(--ink)', color: 'var(--ink)' }}
                     >
-                      {iniParticipante(p.jugador)}
+                      {p.quinielaNombre ? p.quinielaNombre.slice(0, 2).toUpperCase() : iniParticipante(p.jugador)}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-sm" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
-                        {nomParticipante(p.jugador)}
+                        {p.quinielaNombre || nomParticipante(p.jugador)}
                       </p>
                       {p.quinielaNombre && (
-                        <p className="text-xs" style={{ color: 'var(--br)' }}>🎫 {p.quinielaNombre}</p>
+                        <p className="text-xs" style={{ color: 'var(--br)' }}>🎫 boleto de {nomParticipante(p.jugador)}</p>
                       )}
                       <p className="text-xs" style={{ color: 'var(--ex)' }}>✅ Confirmado</p>
                     </div>
@@ -1158,6 +1176,7 @@ export default function DashboardPage() {
           </div>
         )}
       </div>
+      )}
 
       {/* Desempate jornada 11 — solo los 4 jugadores (TOKEN, J. Manuel, ALV, JLG) */}
       {jornadaSeleccionada === JORNADA_DESEMPATE && (

@@ -8,7 +8,8 @@ import LigaLink from '@/components/LigaLink';
 import { Partido, Prediccion } from '@/types';
 import { marcadorVisible } from '@/lib/envivo';
 import { useMarcadorEnVivo } from '@/lib/useMarcadorEnVivo';
-import { TEMPORADA_ACTIVA, JORNADA_CHAMPIONS_LIGUILLA, tienePase, getEtiquetaPick } from '@/lib/utils';
+import { TEMPORADA_ACTIVA, labelJornada, tienePase, getEtiquetaPick } from '@/lib/utils';
+import { esDeQuinielaNueva } from '@/lib/archivo';
 
 interface ParticipanteVista {
   key: string;
@@ -33,7 +34,7 @@ function Inicial({ p }: { p: ParticipanteVista }) {
       className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
       style={{ background: 'color-mix(in srgb, var(--br) 20%, transparent)', color: 'var(--accent-gold)' }}
     >
-      {iniciales(p.jugador)}
+      {p.quiniela?.nombre ? p.quiniela.nombre.slice(0, 2).toUpperCase() : iniciales(p.jugador)}
     </div>
   );
 }
@@ -47,6 +48,7 @@ export default function JornadaPage() {
   const [participantes, setParticipantes] = useState<ParticipanteVista[]>([]);
   const [userId, setUserId]               = useState<string | null>(null);
   const [loading, setLoading]             = useState(true);
+  const [archivada, setArchivada]         = useState(false);
   const [expandido, setExpandido]         = useState<string | null>(null);
 
   useEffect(() => {
@@ -66,8 +68,10 @@ export default function JornadaPage() {
         .eq('jornada', jornada)
         .eq('temporada', TEMPORADA_ACTIVA)
         .order('fecha_hora');
-      const listaPartidos = (pData as Partido[]) ?? [];
+      const todos = (pData as Partido[]) ?? [];
+      const listaPartidos = todos.filter(esDeQuinielaNueva);
       setPartidos(listaPartidos);
+      if (todos.length > 0 && listaPartidos.length === 0) { setArchivada(true); setLoading(false); return; }
 
       const { data: partcData, error: errorPart } = await supabase
         .from('quiniela_participaciones')
@@ -149,7 +153,7 @@ export default function JornadaPage() {
       style={{ paddingTop: 'max(20px, calc(env(safe-area-inset-top) + 12px))' }}
     >
       <div style={{ animation: 'fadeInUp 0.4s ease-out' }}>
-        <Encabezado titulo={jornada === JORNADA_CHAMPIONS_LIGUILLA ? 'Champions + Liguilla' : jornada === 16 ? 'Liguilla + Europa' : jornada === 17 ? 'Final + Champions' : `Jornada ${jornada}`} estacion={jornada} volver="/dashboard" subtitulo="Predicciones de los participantes" />
+        <Encabezado titulo={labelJornada(jornada) === `J${jornada}` ? `Jornada ${jornada}` : labelJornada(jornada)} estacion={jornada} volver="/dashboard" subtitulo="Predicciones de los participantes" />
         <p className="text-[10px] mt-2 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
           ✅ <strong style={{ color: 'var(--ex)' }}>Válido</strong> = publicado y pago confirmado · ⏳ <strong style={{ color: 'var(--rs)' }}>Pago pendiente</strong> = publicado, esperando confirmación
         </p>
@@ -162,7 +166,7 @@ export default function JornadaPage() {
         </div>
       ) : participantes.length === 0 ? (
         <p className="text-center py-12 text-sm" style={{ color: 'var(--text-secondary)' }}>
-          Aún no hay participantes en esta jornada.
+          {archivada ? 'Esta jornada ya está archivada.' : 'Aún no hay participantes en esta jornada.'}
         </p>
       ) : (
         <div className="space-y-3" style={{ animation: 'fadeInUp 0.4s ease-out 0.1s both' }}>
@@ -191,7 +195,7 @@ export default function JornadaPage() {
                     <div>
                       <p className="font-semibold text-sm flex items-center gap-1.5 flex-wrap"
                         style={{ color: esYo ? 'var(--accent-gold)' : 'var(--text-primary)' }}>
-                        {mostrarNombre(p.jugador)}
+                        {p.quiniela?.nombre || mostrarNombre(p.jugador)}
                         {esYo && (
                           <span className="text-[9px] bg-orange-600 text-black px-1.5 py-0.5 rounded-full font-black">TÚ</span>
                         )}
@@ -210,7 +214,7 @@ export default function JornadaPage() {
                       </p>
                       {p.quiniela?.nombre && (
                         <span className="text-xs block" style={{ color: 'var(--br)' }}>
-                          🎫 {p.quiniela.nombre}
+                          🎫 boleto de {mostrarNombre(p.jugador)}
                         </span>
                       )}
                     </div>
