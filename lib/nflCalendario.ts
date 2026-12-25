@@ -27,6 +27,12 @@ export interface PartidoCalendarioNfl {
   visitante: EquipoCalendario;
   canales: CanalNfl[];
   confirmado: boolean;
+  estadio: string | null;
+  ciudad: string | null;
+  /** Solo playoffs que están en la quiniela. */
+  quinielaId: string | null;
+  /** El admin ya capturó el resultado en la quiniela. */
+  quinielaFinal: boolean;
 }
 
 export interface NflCalendarioRespuesta {
@@ -44,6 +50,7 @@ export interface ConsultaSemana {
 }
 
 export type TextoAdmin = (ronda: NflRondaId, equipoA: string, equipoB: string) => string | null;
+export type PartidoQuiniela = (ronda: NflRondaId, equipoA: string, equipoB: string) => { id: string; final: boolean } | null;
 
 // El Super Bowl es la semana 4 en el calendario 2026 de ESPN y la 5 en temporadas anteriores
 // (cuando la 4 era el Pro Bowl, que se descarta porque AFC/NFC no están en NFL_EQUIPOS).
@@ -59,7 +66,11 @@ export const SEMANAS_PLAYOFFS = Object.keys(PLAYOFFS).map(Number);
 interface EspnCrudo {
   events?: {
     id?: string;
-    competitions?: { timeValid?: boolean; status?: { type?: { name?: string } } }[];
+    competitions?: {
+      timeValid?: boolean;
+      status?: { type?: { name?: string } };
+      venue?: { fullName?: string; address?: { city?: string } };
+    }[];
     status?: { type?: { name?: string } };
   }[];
 }
@@ -70,7 +81,9 @@ const equipo = (e: NflEquipoSemana): EquipoCalendario => ({
 });
 
 /** Solo partidos con los dos equipos, fecha y hora confirmados. */
-export function leerCalendario(json: unknown, consulta?: ConsultaSemana, textoAdmin?: TextoAdmin): PartidoCalendarioNfl[] {
+export function leerCalendario(
+  json: unknown, consulta?: ConsultaSemana, textoAdmin?: TextoAdmin, partidoQuiniela?: PartidoQuiniela,
+): PartidoCalendarioNfl[] {
   const base = parseEspnScoreboard(json);
   const temporada = consulta?.temporada ?? base.temporada;
   const tipo = consulta?.tipo ?? base.temporadaTipo;
@@ -96,6 +109,7 @@ export function leerCalendario(json: unknown, consulta?: ConsultaSemana, textoAd
     ) return [];
 
     const iso = fecha.toISOString();
+    const quiniela = playoff ? partidoQuiniela?.(playoff.id, p.local.nombre, p.visitante.nombre) : null;
     return [{
       id: p.id,
       temporada,
@@ -109,6 +123,10 @@ export function leerCalendario(json: unknown, consulta?: ConsultaSemana, textoAd
       reloj: p.reloj,
       local: equipo(p.local),
       visitante: equipo(p.visitante),
+      estadio: competicion.venue?.fullName ?? null,
+      ciudad: competicion.venue?.address?.city ?? null,
+      quinielaId: quiniela?.id ?? null,
+      quinielaFinal: quiniela?.final ?? false,
       ...canalesDePartido({
         temporada, tipo, semana, ronda,
         visitante: p.visitante.abreviatura,
@@ -117,5 +135,47 @@ export function leerCalendario(json: unknown, consulta?: ConsultaSemana, textoAd
         textoAdmin: playoff ? textoAdmin?.(playoff.id, p.local.nombre, p.visitante.nombre) : null,
       }),
     }];
+  });
+}
+
+/** Junta la lista nueva con la anterior: si a ESPN le faltó una semana, no se pierden partidos. */
+export function fusionarNfl(
+  previos: PartidoCalendarioNfl[] | null, nuevos: PartidoCalendarioNfl[], incompleto: boolean,
+): PartidoCalendarioNfl[] {
+  if (!previos || !incompleto) return nuevos;
+  const porId = new Map([...previos, ...nuevos].map(p => [p.id, p]));
+  return [...porId.values()].sort((a, b) => a.fecha.localeCompare(b.fecha));
+}
+
+export interface NovedadNfl {
+  tipo: 'puntos' | 'final';
+  texto: string;
+}
+
+const corto = (e: EquipoCalendario) => e.nombre.trim().split(' ').pop() ?? e.nombre;
+
+/** Avisos al comparar dos cargas. Sin carga anterior (o partido nuevo) no hay avisos. */
+export function novedadesNfl(
+  previos: PartidoCalendarioNfl[] | null, nuevos: PartidoCalendarioNfl[],
+): NovedadNfl[] {
+  const antes = new Map((previos ?? []).map(p => [p.id, p]));
+  return nuevos.flatMap((p): NovedadNfl[] => {
+    const a = antes.get(p.id);
+    if (!a) return [];
+    const { local, visitante } = p;
+    const marcador = `${local.score} - ${visitante.score}`;
+    if (p.estado === 'post') {
+      return a.estado === 'post' ? []
+        : [{ tipo: 'final', texto: `Partido finalizado: ${corto(local)} ${marcador} ${corto(visitante)}` }];
+    }
+    if (p.estado !== 'in') return [];
+    const anotaron = [
+      ...(local.score > a.local.score ? [corto(local)] : []),
+      ...(visitante.score > a.visitante.score ? [corto(visitante)] : []),
+    ];
+    return anotaron.map(equipo => ({
+      tipo: 'puntos',
+      texto: `¡Puntos de ${equipo}! ${corto(local)} vs ${corto(visitante)}: ${marcador}`,
+    }));
   });
 }
