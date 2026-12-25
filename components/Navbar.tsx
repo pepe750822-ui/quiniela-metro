@@ -77,7 +77,7 @@ export default function Navbar() {
     { href: '/estadisticas', label: 'Estadísticas', icon: 'estadisticas', match: ['/estadisticas', '/posiciones', '/posiciones-lmx'] },
     { href: '/tabla', label: 'Tabla', icon: 'tabla', match: ['/tabla'] },
     { href: '/calendario', label: 'Calendario', icon: 'calendario', match: ['/calendario'] },
-    { href: '/perfil', label: 'Perfil', icon: 'perfil', match: ['/perfil', '/admin', '/instrucciones', '/predicciones'] },
+    { href: '/perfil', label: 'Perfil', icon: 'perfil', match: ['/perfil', '/login', '/reset-password', '/admin', '/instrucciones', '/predicciones'] },
   ];
 
   return (
