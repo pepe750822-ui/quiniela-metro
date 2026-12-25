@@ -31,6 +31,16 @@ const DIBUJOS: Record<TipoBalon, React.ReactNode> = {
       <path d="M6.6 6.2l2.4-1M8.2 9.4l2.4-.5M8.6 12h2.4M8.2 14.6l2.4.5M6.6 17.8l2.4 1M17.4 6.2l-2.4-1M15.8 9.4l-2.4-.5M15.4 12H13M15.8 14.6l-2.4.5M17.4 17.8l-2.4 1" stroke="#C4302B" strokeWidth="1.1" strokeLinecap="round" />
     </>
   ),
+  llanta: (
+    <>
+      <circle cx="12" cy="12" r="11" fill={T} />
+      <circle cx="12" cy="12" r="8.4" fill="none" stroke="#E10600" strokeWidth="1.5" />
+      <circle cx="12" cy="12" r="6.2" fill="#D9D6D0" />
+      <path d="M12 12V6.6M12 12l5.1-1.7M12 12l3.2 4.4M12 12l-3.2 4.4M12 12 6.9 10.3" stroke={T} strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="12" cy="12" r="2" fill={T} />
+      <circle cx="12" cy="12" r=".8" fill="#D9D6D0" />
+    </>
+  ),
 };
 
 /** Balón decorativo. `x`/`y` permiten anidarlo dentro de otro SVG. */

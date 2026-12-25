@@ -190,3 +190,34 @@ export function TablaAmericana({
     </Marco>
   );
 }
+
+export function TablaF1({ titulo, equipos, columna }: { titulo: string; equipos: Equipo[]; columna: 'Piloto' | 'Escudería' }) {
+  return (
+    <Marco titulo={titulo}>
+      <thead style={{ background: 'var(--sf2)', color: 'var(--mut)' }}>
+        <tr>
+          <th scope="col" className={`${TH} pl-2`}>#</th>
+          <th scope="col" className={`${TH} text-left`}>{columna}</th>
+          <th scope="col" title="Puntos" className={TH}>PTS</th>
+          <th scope="col" title="Puntos detrás del líder" className={`${TH} pr-2 whitespace-nowrap`}>Dif. líder</th>
+        </tr>
+      </thead>
+      <tbody>
+        {equipos.map((e, i) => (
+          <tr key={e.nombre} style={{ borderTop: '1px solid var(--ln)' }}>
+            <td className={`${TD} pl-2`} style={{ color: 'var(--mut)', boxShadow: e.zona ? `inset 4px 0 0 ${e.zona.color}` : undefined }}>
+              {e.posicion.v ?? i + 1}
+            </td>
+            <CeldaEquipo equipo={e} detalle={e.clasificado && (
+              <span className="block text-[10px]">
+                <span className="rounded px-1 font-bold" style={{ background: 'var(--ex)', color: 'var(--exI)' }}>🏆 Campeón</span>
+              </span>
+            )} />
+            <td className={`${TD} font-bold`}>{e.pts.t}</td>
+            <td className={`${TD} pr-2`}>{e.dif.t}</td>
+          </tr>
+        ))}
+      </tbody>
+    </Marco>
+  );
+}

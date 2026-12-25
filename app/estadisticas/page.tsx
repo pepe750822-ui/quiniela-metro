@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Encabezado from '@/components/ui/Encabezado';
 import Metrin from '@/components/ui/Metrin';
 import LigaChips from '@/components/estadisticas/LigaChips';
-import { LeyendaZonas, TablaAmericana, TablaFutbol } from '@/components/estadisticas/Tablas';
+import { LeyendaZonas, TablaAmericana, TablaF1, TablaFutbol } from '@/components/estadisticas/Tablas';
 import { cargarLiga } from '@/components/estadisticas/cargar';
 import {
   CORTES, buscarLiga, formatearFecha, sinJuegos, vistaConferencia,
@@ -67,8 +67,28 @@ function Esqueleto() {
   );
 }
 
+function Segmentos<T extends string>({ etiqueta, opciones, valor, onElegir }: {
+  etiqueta: string;
+  opciones: readonly (readonly [T, string])[];
+  valor: T;
+  onElegir: (id: T) => void;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-1 p-1 rounded-[12px]" style={{ background: 'var(--sf2)' }} role="group" aria-label={etiqueta}>
+      {opciones.map(([id, texto]) => (
+        <button key={id} type="button" aria-pressed={valor === id} onClick={() => onElegir(id)}
+          className="h-9 rounded-[9px] text-[13px] font-bold"
+          style={{ background: valor === id ? 'var(--sf)' : 'transparent', color: valor === id ? 'var(--ink)' : 'var(--mut)' }}>
+          {texto}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function Contenido({ liga, data }: { liga: Liga; data: RespuestaEstadisticas }) {
   const [vista, setVista] = useState<'division' | 'conferencia'>('division');
+  const [tablaElegida, setTablaElegida] = useState('Pilotos');
   const titulo = 'font-display';
 
   if (liga.deporte === 'soccer') {
@@ -85,6 +105,17 @@ function Contenido({ liga, data }: { liga: Liga; data: RespuestaEstadisticas }) 
     );
   }
 
+  if (liga.deporte === 'racing') {
+    const grupo = data.grupos.find(g => g.nombre === tablaElegida) ?? data.grupos[0];
+    return (
+      <>
+        <Segmentos etiqueta="Ver tabla de" valor={grupo.nombre} onElegir={setTablaElegida}
+          opciones={data.grupos.map(g => [g.nombre, g.nombre] as const)} />
+        <TablaF1 titulo={grupo.nombre} equipos={grupo.equipos} columna={grupo.nombre === 'Escuderías' ? 'Escudería' : 'Piloto'} />
+      </>
+    );
+  }
+
   const esNfl = liga.id === 'nfl';
   const opciones = [
     ['division', 'Por división'],
@@ -93,15 +124,7 @@ function Contenido({ liga, data }: { liga: Liga; data: RespuestaEstadisticas }) 
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-1 p-1 rounded-[12px]" style={{ background: 'var(--sf2)' }} role="group" aria-label="Agrupar tabla">
-        {opciones.map(([id, texto]) => (
-          <button key={id} type="button" aria-pressed={vista === id} onClick={() => setVista(id)}
-            className="h-9 rounded-[9px] text-[13px] font-bold"
-            style={{ background: vista === id ? 'var(--sf)' : 'transparent', color: vista === id ? 'var(--ink)' : 'var(--mut)' }}>
-            {texto}
-          </button>
-        ))}
-      </div>
+      <Segmentos etiqueta="Agrupar tabla" opciones={opciones} valor={vista} onElegir={setVista} />
 
       {esNfl && !data.temporadaAnterior && (
         <p className="flex flex-wrap items-center justify-between gap-2 text-[12px]" style={{ color: 'var(--mut)' }}>
@@ -200,7 +223,7 @@ export default function EstadisticasPage() {
             )}
 
             {data && !data.temporadaAnterior && sinJuegos(data) && (
-              <Aviso>Este torneo todavía no tiene partidos jugados.</Aviso>
+              <Aviso>Este torneo todavía no tiene {liga.deporte === 'racing' ? 'carreras corridas' : 'partidos jugados'}.</Aviso>
             )}
 
             {data ? (

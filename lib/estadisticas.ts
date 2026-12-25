@@ -1,9 +1,9 @@
-// Tablas de posiciones de 8 ligas desde ESPN (API pública, sin llave).
+// Tablas de posiciones de 9 ligas (incluye Fórmula 1) desde ESPN (API pública, sin llave).
 // Módulo puro: lo usan la ruta /api/estadisticas, la página /estadisticas y las pruebas.
 
-export type Deporte = 'soccer' | 'football' | 'basketball' | 'baseball';
-export type TipoBalon = 'futbol' | 'americano' | 'basquetbol' | 'beisbol';
-export type LigaId = 'ligamx' | 'champions' | 'premier' | 'italia' | 'espana' | 'nfl' | 'nba' | 'mlb';
+export type Deporte = 'soccer' | 'football' | 'basketball' | 'baseball' | 'racing';
+export type TipoBalon = 'futbol' | 'americano' | 'basquetbol' | 'beisbol' | 'llanta';
+export type LigaId = 'ligamx' | 'champions' | 'premier' | 'italia' | 'espana' | 'nfl' | 'nba' | 'mlb' | 'f1';
 
 export interface Liga {
   id: LigaId;
@@ -23,6 +23,7 @@ export const LIGAS: readonly Liga[] = [
   { id: 'nfl', nombre: 'NFL', deporte: 'football', ruta: 'football/nfl', icono: 'americano' },
   { id: 'nba', nombre: 'NBA', deporte: 'basketball', ruta: 'basketball/nba', icono: 'basquetbol' },
   { id: 'mlb', nombre: 'Béisbol', deporte: 'baseball', ruta: 'baseball/mlb', icono: 'beisbol' },
+  { id: 'f1', nombre: 'Fórmula 1', deporte: 'racing', ruta: 'racing/f1', icono: 'llanta' },
 ];
 
 export const buscarLiga = (id: string | null | undefined): Liga | undefined =>
@@ -30,7 +31,7 @@ export const buscarLiga = (id: string | null | undefined): Liga | undefined =>
 
 export function urlStandings(liga: Liga, temporada?: number): string {
   const q = new URLSearchParams();
-  if (liga.deporte !== 'soccer') q.set('level', '3'); // divisiones dentro de conferencias
+  if (liga.deporte !== 'soccer' && liga.deporte !== 'racing') q.set('level', '3'); // divisiones dentro de conferencias
   if (temporada !== undefined) q.set('season', String(temporada));
   const qs = q.toString();
   return `https://site.api.espn.com/apis/v2/sports/${liga.ruta}/standings${qs ? `?${qs}` : ''}`;
@@ -141,6 +142,8 @@ const FRASES: [RegExp, string][] = [
   [/American League/i, 'Liga Americana'],
   [/National League/i, 'Liga Nacional'],
   [/League Phase/i, 'Fase de liga'],
+  [/Driver Standings/i, 'Pilotos'],
+  [/Constructor Standings/i, 'Escuderías'],
   [/^(\d{4}) Torneo (\S+)$/i, 'Torneo $2 $1'],
 ];
 
@@ -236,6 +239,69 @@ function parseEquipo(entry: unknown, liga: LigaId): Equipo | null {
   };
 }
 
+/* ── Fórmula 1 ──────────────────────────────────────── */
+
+const SIN_CELDA: Celda = { v: null, t: SIN_DATO };
+
+/** Un piloto (`athlete`) o una escudería (`team`). Las carreras son las stats que traen `played`. */
+export function parseF1(entry: unknown): Equipo | null {
+  const e = obj(entry);
+  const esEscuderia = e.team !== undefined;
+  const quien = obj(esEscuderia ? e.team : e.athlete);
+  const nombre = str(quien.displayName) || str(quien.name);
+  if (!nombre) return null;
+  const stats = lista(e.stats).map(obj);
+  const carreras = stats.filter(s => typeof s.played === 'boolean');
+  const corridas = carreras.filter(s => s.played === true).length;
+  const bandera = str(obj(quien.flag).href);
+  const color = `#${str(quien.color)}`;
+
+  return {
+    nombre,
+    corto: nombre,
+    // La abreviatura de las escuderías en ESPN no sirve.
+    abreviatura: (!esEscuderia && str(quien.abbreviation)) || nombre.slice(0, 3).toUpperCase(),
+    logo: /^https?:\/\//i.test(bandera) ? bandera : null,
+    posicion: celda(stats, 'rank'),
+    jj: carreras.length ? { v: corridas, t: String(corridas) } : SIN_CELDA,
+    g: SIN_CELDA,
+    e: SIN_CELDA,
+    p: SIN_CELDA,
+    gf: SIN_CELDA,
+    gc: SIN_CELDA,
+    dif: SIN_CELDA,
+    pts: celda(stats, 'championshipPts', 'points'),
+    pct: SIN_CELDA,
+    jv: SIN_CELDA,
+    racha: SIN_DATO,
+    siembra: null,
+    clasificado: false,
+    eliminado: false,
+    zona: esEscuderia && esColorHex(color) ? { color, texto: nombre } : null,
+  };
+}
+
+/**
+ * ¿Ya se corrió la última carrera del calendario? Las canceladas quedan `played: false` en medio,
+ * por eso se mira la última. `played` es por participante: basta con que alguien la haya corrido.
+ */
+function calendarioTerminado(entries: unknown[]): boolean {
+  return entries.some(x => lista(obj(x).stats).map(obj).filter(s => typeof s.played === 'boolean').at(-1)?.played === true);
+}
+
+/** Ordena por posición y calcula la distancia al líder; `clasificado` marca solo al campeón. */
+function tablaF1(entries: unknown[]): Equipo[] {
+  const equipos = ordenarFutbol(entries.map(parseF1).filter((e): e is Equipo => e !== null));
+  const lider = equipos[0]?.pts.v ?? null;
+  const segundo = equipos[1]?.pts.v ?? null;
+  const campeon = calendarioTerminado(entries) && lider !== null && segundo !== null && lider > segundo;
+  return equipos.map((e, i) => {
+    if (lider === null || e.pts.v === null) return e;
+    const v = e.pts.v - lider;
+    return { ...e, dif: { v, t: i === 0 ? SIN_DATO : String(v) }, clasificado: i === 0 && campeon };
+  });
+}
+
 /* ── Orden ──────────────────────────────────────────── */
 
 const desc = (a: number | null, b: number | null) => (b ?? -Infinity) - (a ?? -Infinity) || 0;
@@ -303,14 +369,16 @@ function recorrer(nodo: Objeto, padre: string | null, profundidad: number, liga:
     recorrer(obj(hijo), profundidad > 0 ? nombrePadre(nodo) : null, profundidad + 1, liga, grupos);
   }
   if (grupos.length > antes) return; // ya salieron los grupos de más abajo
-  const equipos = lista(obj(nodo.standings).entries)
-    .map(e => parseEquipo(e, liga.id))
-    .filter((e): e is Equipo => e !== null);
+  const entries = lista(obj(nodo.standings).entries);
+  const equipos = liga.deporte === 'racing'
+    ? tablaF1(entries)
+    : entries.map(e => parseEquipo(e, liga.id)).filter((e): e is Equipo => e !== null);
   if (!equipos.length) return;
   grupos.push({
     nombre: traducirGrupo(str(nodo.name) || liga.nombre),
     padre,
-    equipos: liga.deporte === 'soccer' ? ordenarFutbol(equipos) : ordenarAmericano(equipos).equipos,
+    equipos: liga.deporte === 'racing' ? equipos // ya vienen ordenados
+      : liga.deporte === 'soccer' ? ordenarFutbol(equipos) : ordenarAmericano(equipos).equipos,
   });
 }
 
