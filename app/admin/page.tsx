@@ -6,11 +6,12 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { Partido, Jugador, Pozo, Participacion } from '@/types';
-import { emailCorto, mostrarNombre, getNombreJornada, getNombreJornadaLigaMX, getMontoJornada, BANDERAS_EQUIPOS, TEMPORADA_ACTIVA, JORNADA_CHAMPIONS_LIGUILLA, getBonoPase, getPreguntaPase, tienePase } from '@/lib/utils';
+import { emailCorto, mostrarNombre, getNombreJornada, getNombreJornadaLigaMX, labelJornada, getMontoJornada, BANDERAS_EQUIPOS, TEMPORADA_ACTIVA, JORNADA_CHAMPIONS_LIGUILLA, getBonoPase, getPreguntaPase, tienePase } from '@/lib/utils';
 import { toast } from 'sonner';
 import { Bandera } from '@/components/Bandera';
 import LigaLink from '@/components/LigaLink';
 import { LIGAS_SUGERIDAS, ligaPorGrupo } from '@/lib/liga';
+import { esVigente, jornadasArchivadas, LEAGUES_CUP_ARCHIVADA } from '@/lib/archivo';
 import CierrePronosticos from '@/components/admin/CierrePronosticos';
 import NflAvisoAuto from '@/components/admin/NflAvisoAuto';
 
@@ -92,6 +93,7 @@ export default function AdminPage() {
 
   // Pozos
   const [pozos, setPozos]                   = useState<Pozo[]>([]);
+  const [archivadas, setArchivadas]         = useState<Set<number>>(new Set());
   const [participaciones, setParticipaciones] = useState<ParticipacionConNombre[]>([]);
   const [confirmando, setConfirmando]       = useState<string | null>(null);
   const [declarando, setDeclarando]         = useState<number | null>(null);
@@ -123,7 +125,7 @@ export default function AdminPage() {
 
   // Registrar pago manual
   const [pagoJugadorId, setPagoJugadorId] = useState('');
-  const [pagoJornada, setPagoJornada]     = useState<number>(1);
+  const [pagoJornada, setPagoJornada]     = useState<number>(0); // 0 = sin elegir
   const [registrando, setRegistrando]     = useState(false);
   const [registrandoPozoId, setRegistrandoPozoId] = useState<string | null>(null);
 
@@ -137,7 +139,7 @@ export default function AdminPage() {
   const [apodoTemp, setApodoTemp]         = useState('');
 
   // CSV respaldo
-  const [jornadaCSV, setJornadaCSV]   = useState<number>(1);
+  const [jornadaCSV, setJornadaCSV]   = useState<number>(0); // 0 = sin elegir
   const [descargando, setDescargando] = useState(false);
 
   // Notas del admin (localStorage)
@@ -324,7 +326,9 @@ export default function AdminPage() {
       .eq('temporada', TEMPORADA_ACTIVA)
       .not('equipo_local', 'eq', 'A definir')
       .order('fecha_hora');
-    const lista = (ps as Partido[]) ?? [];
+    const todos = (ps as Partido[]) ?? [];
+    const lista = todos.filter(esVigente);
+    setArchivadas(jornadasArchivadas(todos));
     setPartidos(lista);
     const fechas: Record<string, string> = {};
     lista
@@ -1256,7 +1260,7 @@ export default function AdminPage() {
       ]);
       const predsList = [...(preds1 || []), ...(preds2 || [])];
 
-      const metadataRow = [`"Quiniela Metro Mundial 2026"`, `"Jornada ${jornadaCSV}"`, `"Generado: ${ahora}"`, `"RESPALDO COMPLETO"`].join(',');
+      const metadataRow = [`"Quiniela Metro"`, `"Jornada ${jornadaCSV}"`, `"Generado: ${ahora}"`, `"RESPALDO COMPLETO"`].join(',');
       const headers = [
         '"ID Participación"', '"User ID"', '"Jugador"', '"Apodo"', '"Quiniela"', '"Pagado"', '"Publicado"',
         ...partsList.map((p: any) => `"${p.equipo_local.substring(0,3).toUpperCase()}vs${p.equipo_visitante.substring(0,3).toUpperCase()}"`),
@@ -1340,41 +1344,10 @@ export default function AdminPage() {
 
   // ── Guards ───────────────────────────────────────────
 
-  const jornadasConPozo = new Set(pozos.map(p => p.jornada));
   const ultimaJornadaPozo = pozos.length ? Math.max(...pozos.map(p => p.jornada)) : 0;
   const jornadaPozoAbierta = jornadaAbierta ?? ultimaJornadaPozo;
-  const pozosCompletos = [...pozos];
-  for (let j = 1; j <= 5; j++) {
-    if (!jornadasConPozo.has(j)) {
-      pozosCompletos.push({
-        id: `synthetic-${j}`,
-        jornada: j,
-        total_mxn: 0,
-        participantes: 0,
-        ganador_id: null,
-        ganador_nombre: null,
-        estado: 'abierto',
-        created_at: new Date().toISOString(),
-      });
-    }
-  }
-  // Garantizar que J4 y J5 siempre estén visibles para ligamx2026
-  if (TEMPORADA_ACTIVA === 'ligamx2026') {
-    for (const j of [4, 5]) {
-      if (!pozosCompletos.find(p => p.jornada === j)) {
-        pozosCompletos.push({
-          id: `synthetic-lmx-${j}`,
-          jornada: j,
-          total_mxn: 0,
-          participantes: 0,
-          ganador_id: null,
-          ganador_nombre: null,
-          estado: 'abierto',
-          created_at: new Date().toISOString(),
-        });
-      }
-    }
-  }
+  const pozosCompletos = pozos.filter(p => !archivadas.has(p.jornada));
+  const jornadasVigentes = pozosCompletos.map(p => p.jornada).sort((a, b) => a - b);
 
   const liguillaPartidos = partidos.filter(p => p.grupo === 'LIGUILLA');
 
@@ -1383,13 +1356,13 @@ export default function AdminPage() {
   const j15PagadasConPrediccion = participaciones.filter(
     p => p.jornada === JORNADA_CHAMPIONS_LIGUILLA && p.pagado && p.tienePrediccion
   ).length;
-  const totalPozosMxn = pozos.reduce(
+  const totalPozosMxn = pozosCompletos.reduce(
     (s, p) => s + (p.jornada === JORNADA_CHAMPIONS_LIGUILLA
       ? j15PagadasConPrediccion * getMontoJornada(JORNADA_CHAMPIONS_LIGUILLA)
       : (p.total_mxn ?? 0)),
     0
   );
-  const totalPozosParticipantes = pozos.reduce(
+  const totalPozosParticipantes = pozosCompletos.reduce(
     (s, p) => s + (p.jornada === JORNADA_CHAMPIONS_LIGUILLA
       ? j15PagadasConPrediccion
       : (p.participantes ?? 0)),
@@ -1431,8 +1404,8 @@ export default function AdminPage() {
       <div className="flex items-center justify-between gap-2 flex-wrap">
         {/* CSV respaldo */}
         <div className="flex items-center gap-2">
-          <div className="flex gap-1">
-            {[1, 2, 3, 4, 5].map(j => (
+          <div className="flex flex-wrap gap-1">
+            {jornadasVigentes.map(j => (
               <button key={j} onClick={() => setJornadaCSV(j)}
                 className="px-2.5 py-1 rounded-lg text-xs font-bold transition-all"
                 style={{
@@ -1440,13 +1413,13 @@ export default function AdminPage() {
                   color: jornadaCSV === j ? '#60a5fa' : 'var(--mut)',
                   border: `1px solid ${jornadaCSV === j ? '#3b82f6' : 'var(--border)'}`,
                 }}>
-                {getNombreJornada(j)}
+                {labelJornada(j)}
               </button>
             ))}
           </div>
           <button
             onClick={descargarCSV}
-            disabled={descargando}
+            disabled={descargando || !jornadaCSV}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold text-xs transition-all active:scale-95 disabled:opacity-50"
             style={{ background: 'var(--bg-card)', border: '1px solid #3b82f6', color: '#60a5fa', fontFamily: 'var(--font-sans)' }}>
             {descargando ? '⏳' : '⬇️'} Respaldo CSV
@@ -1661,8 +1634,8 @@ export default function AdminPage() {
               <label className="text-xs uppercase tracking-widest font-semibold block mb-1.5" style={{ color: 'var(--text-secondary)' }}>
                 Jornada
               </label>
-              <div className="flex gap-2">
-                {(TEMPORADA_ACTIVA === 'ligamx2026' ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]).map(j => (
+              <div className="flex flex-wrap gap-2">
+                {jornadasVigentes.map(j => (
                   <button
                     key={j}
                     onClick={() => setPagoJornada(j)}
@@ -1674,7 +1647,7 @@ export default function AdminPage() {
                       fontFamily: 'var(--font-sans)',
                     }}
                   >
-                    {TEMPORADA_ACTIVA === 'ligamx2026' ? getNombreJornadaLigaMX(j) : getNombreJornada(j)}
+                    {labelJornada(j)}
                   </button>
                 ))}
               </div>
@@ -1682,11 +1655,11 @@ export default function AdminPage() {
 
             <button
               onClick={registrarPago}
-              disabled={!pagoJugadorId || registrando}
+              disabled={!pagoJugadorId || !pagoJornada || registrando}
               className="w-full py-3 rounded-xl font-bold text-sm transition-all active:scale-95 disabled:opacity-40"
               style={{ background: 'var(--ex)', color: '#000', fontFamily: 'var(--font-sans)' }}
             >
-              {registrando ? '…' : `✅ Confirmar pago $${getMontoJornada(pagoJornada)} MXN`}
+              {registrando ? '…' : pagoJornada ? `✅ Confirmar pago $${getMontoJornada(pagoJornada)} MXN` : 'Elige la jornada'}
             </button>
           </div>
         )}
@@ -1751,7 +1724,7 @@ export default function AdminPage() {
                 
                 <a
                   href={`https://wa.me/?text=${encodeURIComponent(
-                    '¡Hola! Tu acceso a la Quiniela Metro Mundial 2026 está listo ⚽\n\n' +
+                    '¡Hola! Tu acceso a la Quiniela Metro está listo ⚽\n\n' +
                     'Da clic en este link para entrar directo:\n' +
                     magicLink + '\n\n' +
                     'El link expira en 24 horas.\n' +
@@ -1804,11 +1777,7 @@ export default function AdminPage() {
                 >
                   <div className="flex items-center gap-3 flex-wrap text-left">
                     <span style={{ fontFamily: 'var(--font-display)', fontSize: '1.1rem', color: 'var(--accent-gold)' }}>
-                      {TEMPORADA_ACTIVA === 'ligamx2026' && pozo.jornada === JORNADA_CHAMPIONS_LIGUILLA
-                        ? 'Champions + Liguilla'
-                        : TEMPORADA_ACTIVA === 'ligamx2026' && pozo.jornada >= 4
-                        ? `Jornada ${pozo.jornada} Liga MX`
-                        : getNombreJornada(pozo.jornada)}
+                      {labelJornada(pozo.jornada)}
                     </span>
                     <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
                       👥 {totalParticipantesPozo} · ${totalMxnPozo} MXN
@@ -2188,7 +2157,7 @@ export default function AdminPage() {
                       <p className="text-xs" style={{ color: '#60a5fa' }}>📋 {jugador.referencia_admin}</p>
                     )}
                     {(() => {
-                      const userPartics = participaciones.filter(p => p.user_id === jugador.id && p.tienePrediccion);
+                      const userPartics = participaciones.filter(p => p.user_id === jugador.id && p.tienePrediccion && !archivadas.has(p.jornada));
                       return userPartics.length > 0 ? (
                         <div className="flex flex-wrap gap-1 mt-1">
                           {userPartics.map((p, i) => (
@@ -2197,7 +2166,7 @@ export default function AdminPage() {
                                 ? 'bg-emerald-400/10 border-emerald-400/20 text-emerald-400'
                                 : 'bg-orange-400/10 border-orange-400/20 text-orange-400'
                               }`}>
-                              {p.pagado ? '✅' : '⏳'} {getNombreJornada(p.jornada)}
+                              {p.pagado ? '✅' : '⏳'} {labelJornada(p.jornada)}
                               {p.quinielaNombre && ` · ${p.quinielaNombre}`}
                             </span>
                           ))}
@@ -2384,7 +2353,7 @@ export default function AdminPage() {
       )}
 
       {/* ── CLASIFICADOS LEAGUES CUP ── */}
-      {TEMPORADA_ACTIVA === 'ligamx2026' && (
+      {TEMPORADA_ACTIVA === 'ligamx2026' && !LEAGUES_CUP_ARCHIVADA && (
       <section className="space-y-1">
         <button
           onClick={() => toggleSeccion('clasificadosLc')}
@@ -2466,7 +2435,7 @@ export default function AdminPage() {
       )}
 
       {/* ── CAMPEÓN LEAGUES CUP ── */}
-      {TEMPORADA_ACTIVA === 'ligamx2026' && (
+      {TEMPORADA_ACTIVA === 'ligamx2026' && !LEAGUES_CUP_ARCHIVADA && (
       <section className="space-y-1">
         <button
           onClick={() => toggleSeccion('campeonLc')}

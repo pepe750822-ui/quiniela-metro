@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase';
 import { TEMPORADA_ACTIVA } from '@/lib/utils';
+import { esVigente } from '@/lib/archivo';
 import { Partido } from '@/types';
 import { ModoCierre, TABLA_CIERRE, cargarModosCierre, partidoBloqueado } from '@/lib/cierre';
 
@@ -29,12 +30,12 @@ export default function CierrePronosticos() {
   const cargar = useCallback(async () => {
     const [{ data }, m] = await Promise.all([
       supabase.from('quiniela_partidos')
-        .select('id, jornada, fecha_hora, estado')
+        .select('id, jornada, grupo, fecha_hora, estado')
         .eq('temporada', TEMPORADA_ACTIVA)
         .order('fecha_hora'),
       cargarModosCierre(TEMPORADA_ACTIVA),
     ]);
-    const ps = (data ?? []) as PartidoMin[];
+    const ps = ((data ?? []) as (PartidoMin & { grupo: string | null })[]).filter(esVigente);
     setPartidos(ps);
     setModos(m);
     setJornada(prev => {

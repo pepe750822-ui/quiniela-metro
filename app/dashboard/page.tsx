@@ -8,6 +8,7 @@ import RankingTable from '@/components/RankingTable';
 import DesempateTabla from '@/components/DesempateTabla';
 import { JORNADA_DESEMPATE, cargarDesempateJ11, DESEMPATE_POZO_J11, cargarDesempatePozoJ11, DesempateRow } from '@/lib/desempate';
 import { getNombreJornada, getMontoJornada, TEMPORADA_ACTIVA, getNombreJornadaLigaMX, JORNADA_CHAMPIONS_LIGUILLA, JORNADA_TERMINADA_INVISIBLE } from '@/lib/utils';
+import { jornadasArchivadas, LEAGUES_CUP_ARCHIVADA } from '@/lib/archivo';
 import { cargarJornadaActual } from '@/lib/jornadaActual';
 import { NFL_CUOTA, NFL_JORNADA, NFL_MODO_PREVIEW, NFL_TEMPORADA, NFL_TOTAL_PARTIDOS } from '@/lib/nfl';
 import Link from 'next/link';
@@ -668,6 +669,9 @@ export default function DashboardPage() {
           .select('id, pagado, jornada, quiniela_extra_id, quiniela:quiniela_extra(nombre)')
           .eq('user_id', uid)
           .eq('pagado', false)
+          .eq('temporada', TEMPORADA_ACTIVA)
+          .order('jornada', { ascending: false })
+          .limit(1)
           .maybeSingle();
         setParticipacionPendiente(participacionPend ? {
           ...participacionPend,
@@ -697,7 +701,12 @@ export default function DashboardPage() {
           ? { ...p, participantes: count, total_mxn: count * getMontoJornada(JORNADA_CHAMPIONS_LIGUILLA) }
           : p);
       }
-      setPozos(lista);
+      const { data: partidosTemporada } = await supabase
+        .from('quiniela_partidos')
+        .select('jornada, grupo, fecha_hora')
+        .eq('temporada', TEMPORADA_ACTIVA);
+      const archivadas = jornadasArchivadas(partidosTemporada ?? []);
+      setPozos(lista.filter(p => !archivadas.has(p.jornada)));
 
       const { data: nfl } = await supabase
         .from('quiniela_pozo')
@@ -865,7 +874,7 @@ export default function DashboardPage() {
             {typeof jornadaSeleccionada === 'number' ? `Jornada ${jornadaSeleccionada}` : 'Ranking'}
           </h1>
           <p className="text-[14px] font-medium mt-0.5" style={{ color: 'var(--mut)' }}>
-            Liga MX Apertura 2026 · Quiniela Metro
+            Quiniela Metro
           </p>
         </div>
       </header>
@@ -1010,8 +1019,8 @@ export default function DashboardPage() {
         </motion.div>
       )}
 
-      {/* Solo visible para el usuario actual si tiene pago pendiente */}
-      {participacionPendiente && getMontoJornada(participacionPendiente.jornada) > 0 && (
+      {/* Solo visible para el usuario actual si tiene pago pendiente de una jornada con pozo abierto */}
+      {participacionPendiente && pozos.some(p => p.jornada === participacionPendiente.jornada && p.estado === 'abierto') && getMontoJornada(participacionPendiente.jornada) > 0 && (
         <div className="rounded-[20px] overflow-hidden" style={{ background: 'color-mix(in srgb, var(--rs) 16%, var(--sf))', border: '2px solid var(--rs)', animation: 'fadeInUp 0.5s ease-out 0.28s both' }}>
           <div className="flex items-start gap-3 p-4">
             <span className="flex items-center justify-center rounded-[10px] shrink-0" style={{ width: 40, height: 40, background: 'var(--rs)', color: '#2B1D00' }}>
@@ -1057,7 +1066,7 @@ export default function DashboardPage() {
           <div className="px-4 pb-4">
           <a
             href={`https://wa.me/525523269241?text=${encodeURIComponent(
-              '¡Hola! Ya realicé mi pago para la Quiniela Metro Mundial 2026 🏆\n\n' +
+              '¡Hola! Ya realicé mi pago para la Quiniela Metro 🏆\n\n' +
               'Por favor confirma mi participación.\n\n' +
               'Nombre: ' + (userName || '') + '\n' +
               'Quiniela: ' + (participacionPendiente?.quiniela?.nombre || 'Principal') + '\n' +
@@ -1084,7 +1093,7 @@ export default function DashboardPage() {
 
         <div className="flex gap-2 mb-4 overflow-x-auto -mx-4 px-4 pb-1" style={{ scrollbarWidth: 'none' }}>
           {((TEMPORADA_ACTIVA === 'ligamx2026'
-            ? (['general', 'lc_total', ...jornadasDisponibles] as (number | 'general' | 'lc_total')[])
+            ? (['general', ...(LEAGUES_CUP_ARCHIVADA ? [] : ['lc_total']), ...jornadasDisponibles] as (number | 'general' | 'lc_total')[])
             : (['general', ...jornadasDisponibles] as (number | 'general')[])
           ) as (number | 'general' | 'lc_total')[]).map(j => (
             <button

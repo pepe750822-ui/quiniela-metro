@@ -169,20 +169,22 @@ export const getNombreJornada = (j: number) => {
   return `J${j}`;
 };
 
+// Las jornadas que mezclaban Liga MX y Champions se nombran solo por la Champions: lo demás está archivado (lib/archivo.ts).
 export const getNombreJornadaLigaMX = (j: number) => {
   if (j === 1) return 'Leagues Cup F1';
   if (j === 2) return 'Leagues Cup F2';
   if (j === 3) return 'J3';
   if (j === 6) return 'J6+LC Cuartos';
   if (j === 7) return 'J7+LC Semis';
-  if (j === 8) return 'J8+Champions';
+  if (j === 8) return 'Champions J1';
   if (j === 9) return 'J9+J10+Selección+UEFA';
-  if (j === 10) return 'J11 + Champions J2';
-  if (j === 11) return 'J12 + Champions J3';
+  if (j === 10) return 'Champions J2';
+  if (j === 11) return 'Champions J3';
   if (j === 12) return 'Liga MX J14 + J15 + Europa';
-  if (j === JORNADA_CHAMPIONS_LIGUILLA) return 'Champions + Liguilla';
+  if (j === 13) return 'Champions J4';
+  if (j === JORNADA_CHAMPIONS_LIGUILLA) return 'Champions J5';
   if (j === 16) return 'Liguilla + Europa';
-  if (j === 17) return 'Final + Champions';
+  if (j === 17) return 'Champions J6';
   return `J${j}`;
 };
 

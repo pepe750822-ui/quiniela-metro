@@ -9,6 +9,7 @@ import { Bandera } from '@/components/Bandera';
 import { getNombreJornada, getNombreJornadaLigaMX, labelJornada, BANDERAS_EQUIPOS, LOGOS_LIGAMX, TEMPORADA_ACTIVA, getBonoPase, getEtiquetaLiguilla, tienePase } from '@/lib/utils';
 import ReglasFaseFinal from '@/components/ReglasFaseFinal';
 import DesempateTabla from '@/components/DesempateTabla';
+import { esVigente } from '@/lib/archivo';
 import { calcularJornadaActual } from '@/lib/jornadaActual';
 import { JORNADA_DESEMPATE, cargarDesempateJ11, DESEMPATE_POZO_J11, cargarDesempatePozoJ11, DesempateRow } from '@/lib/desempate';
 import Metrin from '@/components/ui/Metrin';
@@ -84,10 +85,10 @@ export default function TablaPage() {
       try {
         const { data } = await supabase
           .from('quiniela_partidos')
-          .select('jornada, estado')
+          .select('jornada, estado, grupo, fecha_hora')
           .eq('temporada', TEMPORADA_ACTIVA)
           .order('jornada');
-        const partidosJornada = (data ?? []) as { jornada: number; estado: string | null }[];
+        const partidosJornada = ((data ?? []) as { jornada: number; estado: string | null; grupo: string | null; fecha_hora: string }[]).filter(esVigente);
         const unicas = [...new Set(partidosJornada.map(p => p.jornada))];
         if (unicas.length > 0) {
           setJornadasDisponibles(unicas);
@@ -461,7 +462,7 @@ export default function TablaPage() {
     const ahora = new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' });
 
     const metadataRow = [
-      `"Quiniela Metro Mundial 2026"`,
+      `"Quiniela Metro"`,
       `"Jornada ${jornada}"`,
       `"Generado: ${ahora}"`,
       `"RESPALDO COMPLETO"`,
@@ -637,11 +638,15 @@ export default function TablaPage() {
       )
     );
 
-  const partidosMitad1 = partidos.slice(0, 12);
-  const partidosMitad2 = partidos.slice(12);
+  // Las columnas solo muestran partidos vigentes; los totales y el CSV siguen contando todos los de la jornada.
+  const partidosVista = partidos.filter(esVigente);
+  const hayArchivados = partidosVista.length < partidos.length;
 
-  const finalizados = partidos.filter((p: any) => p.estado === 'finalizado');
-  const pendientes  = partidos.filter((p: any) => p.estado !== 'finalizado');
+  const partidosMitad1 = partidosVista.slice(0, 12);
+  const partidosMitad2 = partidosVista.slice(12);
+
+  const finalizados = partidosVista.filter((p: any) => p.estado === 'finalizado');
+  const pendientes  = partidosVista.filter((p: any) => p.estado !== 'finalizado');
 
   // Para ligamx2026 J6: separar LC Cuartos de Liga MX J6
   const esJ6LC = TEMPORADA_ACTIVA === 'ligamx2026' && jornada === 6;
@@ -679,7 +684,7 @@ export default function TablaPage() {
   };
   // All J8 partidos sorted chronologically
   const j8Sorted: any[] = esJ8Multi
-    ? [...partidos].sort((a, b) => new Date(a.fecha_hora).getTime() - new Date(b.fecha_hora).getTime())
+    ? [...partidosVista].sort((a, b) => new Date(a.fecha_hora).getTime() - new Date(b.fecha_hora).getTime())
     : [];
   // Consecutive runs of same grupo (for column-group headers in thead)
   const j8Runs: { key: string; count: number; meta: typeof J8_GRUPO_META[string] }[] = [];
@@ -789,7 +794,7 @@ export default function TablaPage() {
             </h1>
             <p className="text-[14px] font-medium mt-0.5 truncate" style={{ color: 'var(--mut)' }}>
               {TEMPORADA_ACTIVA === 'ligamx2026'
-                ? (jornada <= 3 ? 'Leagues Cup — Fase 1' : 'Liga MX Apertura 2026')
+                ? labelJornada(jornada)
                 : 'Tabla de puntos'}
             </p>
           </div>
@@ -1564,6 +1569,12 @@ export default function TablaPage() {
         )}
       </div>
 
+      {hayArchivados && (
+        <p className="px-4 mt-4 text-[13px]" style={{ color: 'var(--mut)' }}>
+          El total incluye también los partidos ya archivados de esta jornada.
+        </p>
+      )}
+
       {/* Leyenda */}
       <div className="px-4 mt-4 flex flex-wrap gap-4 text-xs leyenda" style={{ color: 'var(--mut)' }}>
         {(jornada < 5 || (TEMPORADA_ACTIVA === 'ligamx2026' && jornada <= 5)) ? (
@@ -1617,7 +1628,7 @@ export default function TablaPage() {
         {/* Primera hoja: partidos 1-12 */}
         <div>
           <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '18px', color: '#e65100', marginBottom: '4px' }}>
-            📊 TABLA DE PUNTOS — J{jornada} (Partidos 1–{Math.min(12, partidos.length)})
+            📊 TABLA DE PUNTOS — J{jornada} (Partidos 1–{Math.min(12, partidosVista.length)})
           </h1>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '8px' }}>
             <thead>{renderHeadersPrint(partidosMitad1)}</thead>
@@ -1629,7 +1640,7 @@ export default function TablaPage() {
         {partidosMitad2.length > 0 && (
           <div style={{ pageBreakBefore: 'always' }}>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '18px', color: '#e65100', marginBottom: '4px' }}>
-              📊 TABLA DE PUNTOS — J{jornada} (Partidos 13–{partidos.length})
+              📊 TABLA DE PUNTOS — J{jornada} (Partidos 13–{partidosVista.length})
             </h1>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '8px' }}>
               <thead>{renderHeadersPrint(partidosMitad2)}</thead>

@@ -8,6 +8,7 @@ import { Bandera } from '@/components/Bandera';
 import LigaLink from '@/components/LigaLink';
 import NflCalendarioCard from '@/components/NflCalendarioCard';
 import { fusionarNfl, novedadesNfl, type NflCalendarioRespuesta, type PartidoCalendarioNfl } from '@/lib/nflCalendario';
+import { esVigente } from '@/lib/archivo';
 import { formatearFechaCDMX, formatearDiaCDMX, formatearHoraCDMX, getFechaCDMX, TEMPORADA_ACTIVA } from '@/lib/utils';
 import { ChipPuntos } from '@/components/ui/Puntos';
 import { partidoBloqueado } from '@/lib/cierre';
@@ -135,7 +136,7 @@ export default function CalendarioPage() {
       toast.error('Error al cargar el calendario');
       console.error(error);
     } else {
-      setPartidos(data || []);
+      setPartidos((data || []).filter(esVigente));
     }
     setLoading(false);
   };
