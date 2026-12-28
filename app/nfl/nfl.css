@@ -1,6 +1,6 @@
 /* NFL — héroe de estadio, sprites, reveal y barra de guardado (solo /nfl y /nfl/tabla). */
 
-#pronosticos, #ranking, #siembra, #cruces, #campeon { scroll-margin-top: 12px; }
+#partidos, #pronosticos, #ranking, #siembra, #cruces, #campeon { scroll-margin-top: 12px; }
 
 /* ── Héroe ─────────────────────────────────────────── */
 .nfl-hero {

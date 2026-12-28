@@ -16,6 +16,7 @@ import {
 import { useNflStandings } from '@/lib/useNflStandings';
 import { useNflFavoritos } from '@/lib/useNflFavoritos';
 import NflHero, { type EstadoCarga, type PozoNfl } from '@/components/NflHero';
+import NflPartidos from '@/components/NflPartidos';
 import NflCampeon from '@/components/NflCampeon';
 import NflCruces from '@/components/NflCruces';
 import NflEstadisticas from '@/components/NflEstadisticas';
@@ -411,6 +412,8 @@ export default function NflPage() {
           <p className="mt-3 text-[12px] font-semibold" style={{ color: 'var(--ex)' }}>✅ Pago confirmado. Estás dentro del pozo NFL.</p>
         )}
       </section>
+
+      <NflPartidos />
 
       <NflCampeon
         standings={standings}
