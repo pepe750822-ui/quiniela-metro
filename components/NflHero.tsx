@@ -214,7 +214,8 @@ export default function NflHero({ pozo, estado, onReintentar, sinSesion }: Props
           <Link href="/login" className="nfl-ancla">Inicia sesión para pronosticar</Link>
         )}
         <Link href="/nfl/tabla" className="nfl-cta">📊 Ver tabla completa por partido</Link>
-        <nav aria-label="Secciones" className="grid grid-cols-3 gap-2">
+        <nav aria-label="Secciones" className="grid grid-cols-2 gap-2">
+          <a href="#partidos" className="nfl-ancla">Partidos</a>
           <a href="#pronosticos" className="nfl-ancla">Pronósticos</a>
           <a href="#ranking" className="nfl-ancla">Ranking</a>
           <a href="#siembra" className="nfl-ancla">Siembra</a>
