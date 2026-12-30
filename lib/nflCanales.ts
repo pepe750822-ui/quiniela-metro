@@ -26,7 +26,7 @@ export interface CanalNfl {
 export type RondaNfl = 'Wild Card' | 'Divisional' | 'Final de Conferencia' | 'Super Bowl' | `Semana ${number}`;
 
 // Clave: temporada-semana-VISITANTE@LOCAL (abreviaturas de ESPN), temporada regular.
-// Confirmados el 25 dic 2026 en al menos dos medios mexicanos (SDP Noticias, La Lista, De10).
+// Siempre con al menos dos fuentes. Semana 16, el 25 dic 2026: SDP Noticias, La Lista, De10.
 const CONFIRMADOS: Record<string, PlataformaId[]> = {
   '2026-16-HOU@PHI': ['foxone'],
   '2026-16-GB@CHI': ['netflix'],
@@ -44,6 +44,14 @@ const CONFIRMADOS: Record<string, PlataformaId[]> = {
   '2026-16-SF@KC': ['canal5'],
   '2026-16-JAX@DAL': ['espn', 'disney'],
   '2026-16-NYG@DET': ['espn', 'disney'],
+  // Semana 17, confirmados el 30 dic 2026: Periódico AM y ABC Noticias; KC@LAC, Periódico AM y chiefs.com.
+  // Los que faltan solo tenían un medio o ninguno: siguen como «Canal por confirmar».
+  '2026-17-KC@LAC': ['gamepass'],
+  '2026-17-SEA@CAR': ['nueve'],
+  '2026-17-NYG@DAL': ['foxone'],
+  '2026-17-PIT@TEN': ['foxone'],
+  '2026-17-DET@CHI': ['canal5'],
+  '2026-17-PHI@SF': ['foxone'],
 };
 
 const PATRONES: [PlataformaId, RegExp][] = [
