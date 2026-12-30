@@ -4,17 +4,17 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 /** Datos del video vigente: para publicar un corte nuevo basta cambiar esta constante. */
 const VIDEO_NFL = {
-  src: '/videos/metrin-nfl-semana-15-23dic.mp4',
-  poster: '/videos/metrin-nfl-semana-15-23dic-poster.jpg',
-  fecha: '23 dic 2026',
-  semana: 'Semana 15',
-  duracion: '1:30',
-  nota: 'Semana 15 completa, al corte del 23 dic. Provisional hasta la Semana 18. Fuentes: NFL.com y CBS Sports.',
+  src: '/videos/metrin-nfl-semana-16-30dic.mp4',
+  poster: '/videos/metrin-nfl-semana-16-30dic-poster.jpg',
+  fecha: '30 dic 2026',
+  semana: 'Semana 16',
+  duracion: '1:35',
+  nota: 'Semana 16 completa, al corte del 30 dic. Provisional hasta la Semana 18. Fuentes: NFL.com y CBS Sports.',
   resumen: [
-    { titulo: 'Resultado de la semana', texto: 'Patriots 23-20 Chiefs; Patriots entra a zona de playoffs.' },
-    { titulo: 'Ya clasificados', texto: 'Bills 12-2, Jaguars 10-4, 49ers 13-1 y Panthers 8-6.' },
+    { titulo: 'Resultado de la semana', texto: 'Bills 24-20 Broncos; Bills sigue como número 1 de la AFC.' },
+    { titulo: 'Ya clasificados', texto: 'Bills 13-2, Broncos 11-4, Jaguars 11-4, 49ers 13-2, Bears 12-3, Panthers 9-6 y Lions 12-3.' },
     { titulo: 'Cruces AFC', texto: 'Broncos-Patriots, Jaguars-Steelers y Bengals-Chiefs. Bills descansa.' },
-    { titulo: 'Cruces NFC', texto: 'Bears-Seahawks, Giants-Vikings y Panthers-Lions. 49ers descansa.' },
+    { titulo: 'Cruces NFC', texto: 'Bears-Seahawks, Panthers-Vikings y Giants-Lions. 49ers descansa.' },
     { titulo: 'En la pelea, fuera de zona', texto: 'Browns, Packers, Rams y Commanders. Otros 14 equipos están eliminados.' },
     { titulo: 'Cierre', texto: 'Entrada $100, tu campeón del Super Bowl vale +5, quiniela.cyberedumx.com.' },
   ],

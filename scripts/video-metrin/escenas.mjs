@@ -183,20 +183,25 @@ function clasificados(esc, ctx) {
     const fila = Math.floor(i / cols), enFila = Math.min(cols, n - fila * cols);
     const x = 540 + (i % cols - (enFila - 1) / 2) * (cw + 20), y = 312 + fila * (ch + 20) + ch / 2;
     const k = Math.min(cw / 500, ch / 480);
+    // chica: 5 a 9 equipos; mini: 10 o más (sin sello, borde verde)
+    const mini = ch < 260, chica = !mini && k < 0.9, borde = mini ? '#1FAF5A' : COL.oro;
+    const [yLogo, rLogo, yNom, tNom, yRec, tRec] = mini ? [0.29, 52, 0.68, 46, 0.885, 40]
+      : chica ? [0.285, 120 * k, 0.725, 92 * k, 0.9, 42] : [0.33, 132 * k, 0.765, 102 * k, 0.925, 72 * k];
     s.add(tarjeta(cw, ch, null, { ...vacio, grosor: 8, canto: '#1a2244' }), x, y, -60);
     const o = tarjeta(cw, ch, (g, w, h) => {
-      logo(g, logos[id], w / 2, h * 0.33, 132 * k);
-      texto(g, nom[id], w / 2, h * 0.765, Math.max(42, 102 * k), { peso: 900, ancho: w - 30 });
-      texto(g, rec[id] || '', w / 2, h * 0.925, Math.max(40, 72 * k), { color: COL.oro });
-    }, { canto: COL.oro, borde: COL.oro, grosor: 36 });
+      logo(g, logos[id], w / 2, h * yLogo, rLogo, { aro: borde });
+      texto(g, nom[id], w / 2, h * yNom, Math.max(42, tNom), { peso: 900, ancho: w - 30 });
+      texto(g, rec[id] || '', w / 2, h * yRec, Math.max(40, tRec), { color: COL.oro });
+    }, { canto: borde, borde, grosor: 36 });
     s.add(o, x, y);
     aterriza(s, o, ev[id], { z: 800, giro: 1.5 });
+    if (mini) return;
     const sello = rotulo(Math.round(430 * k), Math.round(88 * k), (g, w, h) => {
       g.fillStyle = '#1FAF5A'; rectR(g, 4, 4, w - 8, h - 8, 14 * k); g.fill();
       g.strokeStyle = COL.crema; g.lineWidth = 6 * k; rectR(g, 12 * k, 12 * k, w - 24 * k, h - 24 * k, 8 * k); g.stroke();
       texto(g, 'CLASIFICADO', w / 2, h / 2 + 3, 68 * k, { peso: 900, ancho: w - 40 * k });
     });
-    s.add(sello, x, y + ch * 0.07, 30);
+    s.add(sello, x, y + ch * (chica ? 0.045 : 0.07), 30);
     s.anim(t => {
       const p = prog(t, ev[id] + 0.3, 0.22);
       sello.visible = p > 0;

@@ -10,8 +10,9 @@ import { createRequire } from 'node:module';
 const AQUI = path.dirname(new URL(import.meta.url).pathname);
 const require = createRequire(import.meta.url);
 let playwright;
-try { playwright = require('playwright'); }
-catch { playwright = require(path.join(execSync('npm root -g').toString().trim(), 'playwright')); }
+// Primero el global, que trae su Chromium; el del repo puede pedir otra versión del navegador.
+try { playwright = require(path.join(execSync('npm root -g').toString().trim(), 'playwright')); }
+catch { playwright = require('playwright'); }
 const error0 = console.error;
 console.error = (...a) => { if (!String(a[0]).includes('defaultProps')) error0(...a); };
 const React = require('react');
