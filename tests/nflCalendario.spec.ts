@@ -28,6 +28,14 @@ test.describe('canales NFL en México', () => {
     expect(ids({ fecha: '2026-11-15T18:00:00Z' })).toEqual([]); // domingo al mediodía
   });
 
+  test('semana 17: solo los confirmados; el resto sigue por confirmar', () => {
+    const s17 = (visitante: string, local: string) => ids({ semana: 17, visitante, local, fecha: '2027-01-03T18:00:00Z' });
+    expect(s17('DET', 'CHI')).toEqual(['canal5']);
+    expect(s17('SEA', 'CAR')).toEqual(['nueve']);
+    expect(s17('NYG', 'DAL')).toEqual(['foxone']);
+    expect(s17('LV', 'ARI')).toEqual([]);
+  });
+
   test('sin reglas en 24 y 25 de diciembre ni en la semana 18', () => {
     expect(ids({ semana: 16, fecha: '2026-12-25T01:15:00Z' })).toEqual([]); // jueves 24
     expect(ids({ semana: 16, fecha: '2026-12-26T01:15:00Z' })).toEqual([]); // viernes 25
