@@ -63,5 +63,6 @@ El escudo de Washington de `react-nfl-logos` es el anterior (retirado); `render.
 
        ffmpeg -i <id>.mp4 -vf scale=720:-2:flags=lanczos -c:v libx264 -preset medium -crf 25 -maxrate 900k -bufsize 1800k -c:a aac -b:a 96k -movflags +faststart public/videos/metrin-nfl-<id>.mp4
 
-2. Actualizar la constante `VIDEO_NFL` al inicio de `components/NflVideoMetrin.tsx`.
+2. Cada semana, poner el objeto nuevo al inicio de `VIDEOS_NFL` en `components/NflVideoMetrin.tsx` y dejar solo el de la
+   semana previa como segundo (se ve con el botón «Ver el video anterior»).
 3. PR y vista previa. A producción solo con el «súbelo» de José.
