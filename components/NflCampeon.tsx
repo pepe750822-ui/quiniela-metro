@@ -143,8 +143,8 @@ export default function NflCampeon({
   const avisoArriba = quitando || (!!aviso?.ok && !elegido);
 
   return (
-    <section id="campeon" aria-labelledby="nfl-campeon-titulo" className="nfl-reveal rounded-[16px] p-4" style={tarjeta}>
-      <h2 id="nfl-campeon-titulo" className="font-display" style={{ fontSize: 22, color: 'var(--ink)' }}>
+    <section aria-labelledby="nfl-campeon-titulo" className="nfl-reveal rounded-[16px] p-4" style={tarjeta}>
+      <h2 id="nfl-campeon-titulo" className="sr-only">
         🏆 Campeón del Super Bowl (+{NFL_BONO_CAMPEON})
       </h2>
       {campeonReal && (
