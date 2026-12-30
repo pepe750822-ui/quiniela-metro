@@ -120,10 +120,10 @@ export default function NflEstadisticas({ standings }: { standings: ReturnType<t
   const equipos = data?.conferencias.find(c => c.id === conf)?.equipos ?? [];
 
   return (
-    <section id="siembra" aria-labelledby="siembra-titulo" className="space-y-3 rounded-[16px] p-3" style={{ background: 'var(--sf)', border: '1px solid var(--ln)' }}>
+    <section aria-labelledby="siembra-titulo" className="space-y-3 rounded-[16px] p-3" style={{ background: 'var(--sf)', border: '1px solid var(--ln)' }}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 id="siembra-titulo" className="font-display" style={{ fontSize: 26, lineHeight: 1, color: 'var(--ink)' }}>
+          <h2 id="siembra-titulo" className="sr-only">
             Estadísticas NFL
           </h2>
           {data?.provisional && (

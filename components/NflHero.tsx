@@ -156,31 +156,27 @@ export default function NflHero({ pozo, estado, onReintentar, sinSesion }: Props
       <div className="nfl-velo" aria-hidden="true" />
       <Confeti />
 
-      <div className="px-4 pt-5 text-center">
-        <h1 className="font-display" style={{ fontSize: 'clamp(34px, 11vw, 46px)', lineHeight: 0.95, textShadow: '0 3px 14px #000' }}>
-          <span className="block">NFL Playoffs</span>
-          <span className="block" style={{ color: '#F2B632' }}>2026-27</span>
-        </h1>
-        <p className="text-[12px] mt-1.5 font-semibold" style={{ color: '#D9DCE5' }}>
-          {NFL_TOTAL_PARTIDOS} partidos · ${NFL_CUOTA} entrada · Campeón +5
-        </p>
-      </div>
-
-      <div className="nfl-escena" aria-hidden="true">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="nfl-anillo" src="/assets/anillo-super-bowl-v2.webp" alt="" width={124} height={124} />
-        <div className="nfl-balon" />
-        <div className="nfl-trofeo" />
-        <div className="nfl-metrin">
-          <MetrinFigura accion="ovoide" size={74} />
+      <div className="flex items-center gap-2 px-3 pt-3">
+        <div className="nfl-metrin" aria-hidden="true">
+          <MetrinFigura accion="ovoide" size={56} />
         </div>
+        <div className="min-w-0 flex-1 text-center">
+          <h1 className="font-display" style={{ fontSize: 'clamp(28px, 9vw, 36px)', lineHeight: 0.95, textShadow: '0 3px 14px #000' }}>
+            <span className="block">NFL Playoffs</span>
+            <span className="block" style={{ color: '#F2B632' }}>2026-27</span>
+          </h1>
+        </div>
+        <div className="nfl-trofeo" aria-hidden="true" />
       </div>
+      <p className="text-[12px] px-3 pt-1 pb-2 text-center font-semibold" style={{ color: '#D9DCE5', textShadow: '0 1px 6px #000' }}>
+        {NFL_TOTAL_PARTIDOS} partidos · ${NFL_CUOTA} entrada · Campeón +5
+      </p>
 
       <div className="px-3 pb-3 space-y-2">
-        <div className="rounded-[14px] px-4 py-3" style={{ background: 'rgba(7,9,13,.78)', border: '1px solid rgba(242,182,50,.55)' }} aria-busy={cargando}>
+        <div className="rounded-[14px] px-3 py-2" style={{ background: 'rgba(7,9,13,.78)', border: '1px solid rgba(242,182,50,.55)' }} aria-busy={cargando}>
           {cargando && <p className="sr-only" role="status">Cargando pozo…</p>}
           {estado === 'error' ? (
-            <div role="alert" className="min-h-[92px] flex flex-col items-center justify-center gap-1">
+            <div role="alert" className="min-h-[76px] flex flex-col items-center justify-center gap-1">
               <p className="text-[13px] font-semibold">No se pudo cargar el pozo</p>
               <button type="button" onClick={onReintentar} className="nfl-cta px-5">Reintentar</button>
             </div>
@@ -189,13 +185,13 @@ export default function NflHero({ pozo, estado, onReintentar, sinSesion }: Props
           <div className="flex items-end justify-between gap-2">
             <div>
               <p className="text-[11px] uppercase tracking-wider" style={{ color: '#C9CDD8' }}>Pozo acumulado</p>
-              <p className="font-display" style={{ fontSize: 46, lineHeight: 1, color: '#F2B632' }}>
+              <p className="font-display" style={{ fontSize: 36, lineHeight: 1, color: '#F2B632' }}>
                 <span className={esqueleto}>{cargando ? '$000' : pozo ? `$${pozo.total_mxn.toLocaleString('es-MX')}` : '$—'}</span>
               </p>
             </div>
             <div className="text-right">
               <p className="text-[11px] uppercase tracking-wider" style={{ color: '#C9CDD8' }}>Participantes</p>
-              <p className="font-display" style={{ fontSize: 24 }}>
+              <p className="font-display" style={{ fontSize: 22 }}>
                 <span className={esqueleto}>{cargando ? '0' : pozo ? pozo.participantes : '—'} pagados</span>
               </p>
             </div>
@@ -210,16 +206,12 @@ export default function NflHero({ pozo, estado, onReintentar, sinSesion }: Props
           )}
         </div>
 
-        {sinSesion && (
-          <Link href="/login" className="nfl-ancla">Inicia sesión para pronosticar</Link>
-        )}
-        <Link href="/nfl/tabla" className="nfl-cta">📊 Ver tabla completa por partido</Link>
-        <nav aria-label="Secciones" className="grid grid-cols-2 gap-2">
-          <a href="#partidos" className="nfl-ancla">Partidos</a>
-          <a href="#pronosticos" className="nfl-ancla">Pronósticos</a>
-          <a href="#ranking" className="nfl-ancla">Ranking</a>
-          <a href="#siembra" className="nfl-ancla">Siembra</a>
-        </nav>
+        <div className={sinSesion ? 'grid grid-cols-2 gap-2' : 'grid gap-2'}>
+          {sinSesion && (
+            <Link href="/login" className="nfl-ancla px-2 leading-tight">Inicia sesión para pronosticar</Link>
+          )}
+          <Link href="/nfl/tabla" className="nfl-cta px-2 leading-tight">📊 Ver tabla completa por partido</Link>
+        </div>
       </div>
     </header>
   );

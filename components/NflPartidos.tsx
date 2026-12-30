@@ -257,8 +257,8 @@ export default function NflPartidos() {
   for (const p of semana?.partidos ?? []) dias.set(diaDe(p), [...(dias.get(diaDe(p)) ?? []), p]);
 
   return (
-    <section id="partidos" aria-labelledby="nfl-partidos-titulo" aria-busy={cargando}>
-      <h2 id="nfl-partidos-titulo" className="font-display" style={{ fontSize: 24, color: 'var(--ink)' }}>Partidos y resultados</h2>
+    <section aria-labelledby="nfl-partidos-titulo" aria-busy={cargando}>
+      <h2 id="nfl-partidos-titulo" className="sr-only">Partidos y resultados</h2>
       <p className="text-[12px]" style={{ color: 'var(--mut)' }}>Fuente: ESPN · Horario del centro de México</p>
       <button
         type="button"

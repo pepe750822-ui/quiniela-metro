@@ -71,9 +71,19 @@ function Icono({ children, size = 20 }: { children: ReactNode; size?: number }) 
 
 /**
  * Reproductor vertical. Sin autoplay; la barra va debajo para no tapar los subtítulos.
- * Se monta con `key={datos.src}`: al cambiar de video todo su estado empieza de cero.
+ * Compacto y expandido comparten el mismo <video>, así el toque que lo abre también lo reproduce (iPhone).
+ * Se monta con `key={datos.src}`: al cambiar de video su reproducción empieza de cero.
  */
-function Reproductor({ datos }: { datos: VideoNfl }) {
+function Reproductor({ datos, expandido, onExpandir, onCerrar, otroTexto, onCambiar, enfocarCambio }: {
+  datos: VideoNfl;
+  expandido: boolean;
+  onExpandir: () => void;
+  onCerrar: () => void;
+  otroTexto: string;
+  onCambiar: () => void;
+  /** Se acaba de cambiar de video: el foco vuelve al botón de cambio. */
+  enfocarCambio: boolean;
+}) {
   const ref = useRef<VideoIphone>(null);
   const [iniciado, setIniciado] = useState(false);
   const [reproduciendo, setReproduciendo] = useState(false);
@@ -82,6 +92,25 @@ function Reproductor({ datos }: { datos: VideoNfl }) {
   const [silenciado, setSilenciado] = useState(false);
   const [esperando, setEsperando] = useState(false);
   const [error, setError] = useState('');
+  const botonPlay = useRef<HTMLButtonElement>(null);
+  const botonAbrir = useRef<HTMLButtonElement>(null);
+  const botonCambio = useRef<HTMLButtonElement>(null);
+  const estabaExpandido = useRef(expandido);
+
+  useEffect(() => {
+    if (enfocarCambio) botonCambio.current?.focus({ preventScroll: true });
+  }, [enfocarCambio]);
+
+  // Al abrir o cerrar, el foco sigue al botón equivalente y el video abierto queda a la vista.
+  useEffect(() => {
+    if (estabaExpandido.current === expandido) return;
+    estabaExpandido.current = expandido;
+    (expandido ? botonPlay : botonAbrir).current?.focus({ preventScroll: true });
+    if (expandido) {
+      const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      ref.current?.closest('section')?.scrollIntoView({ block: 'start', behavior: suave ? 'smooth' : 'auto' });
+    }
+  }, [expandido]);
 
   // Controles nativos solo en pantalla completa.
   useEffect(() => {
@@ -127,6 +156,17 @@ function Reproductor({ datos }: { datos: VideoNfl }) {
     }
   };
 
+  // play() sale en el mismo toque, sin esperar a que cambie el tamaño.
+  const abrir = () => {
+    onExpandir();
+    void alternar();
+  };
+
+  const cerrar = () => {
+    ref.current?.pause();
+    onCerrar();
+  };
+
   const pantallaCompleta = () => {
     const video = ref.current;
     if (!video) return;
@@ -137,9 +177,26 @@ function Reproductor({ datos }: { datos: VideoNfl }) {
   };
 
   const total = duracion ? reloj(duracion) : datos.duracion;
+  const titulo = (
+    <h2 id="nfl-video-metrin" className="font-display" style={{ fontSize: 21, lineHeight: 1, color: 'var(--ink)' }}>
+      Metrín te cuenta la NFL
+    </h2>
+  );
   return (
     <>
-      <div className="relative mt-3 mx-auto w-full max-w-[340px]">
+      {expandido && (
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="senal mb-1" style={{ color: 'var(--br)' }}>Video · {datos.semana}</p>
+            {titulo}
+          </div>
+          <button type="button" onClick={cerrar} className="min-h-[44px] shrink-0 rounded-[10px] px-3 text-[13px] font-bold" style={estiloBoton}>
+            Cerrar video
+          </button>
+        </div>
+      )}
+      <div className={expandido ? '' : 'flex items-start gap-3'}>
+      <div className={expandido ? 'relative mt-2 mx-auto w-full max-w-[min(340px,calc((100svh-260px)*9/16))]' : 'relative w-[100px] shrink-0'}>
         <video
           ref={ref}
           className="w-full h-auto rounded-[14px] bg-black block cursor-pointer"
@@ -148,7 +205,10 @@ function Reproductor({ datos }: { datos: VideoNfl }) {
           preload="none"
           poster={datos.poster}
           aria-label={`Video de Metrín con la actualización de la NFL (${datos.semana}), al corte del ${datos.fecha}.`}
-          onClick={e => { if (!e.currentTarget.controls) void alternar(); }}
+          onClick={e => {
+            if (!expandido) abrir();
+            else if (!e.currentTarget.controls) void alternar();
+          }}
           onPlay={() => { setIniciado(true); setReproduciendo(true); }}
           onPause={() => { setReproduciendo(false); setEsperando(false); }}
           onWaiting={() => setEsperando(true)}
@@ -165,7 +225,15 @@ function Reproductor({ datos }: { datos: VideoNfl }) {
           <source src={datos.src} type="video/mp4" onError={fallo} />
           Tu navegador no puede reproducir este video. <a href={datos.src}>Descárgalo aquí</a>.
         </video>
-        {!iniciado && (
+        {!expandido ? (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-11 w-11 inline-flex items-center justify-center rounded-full"
+            style={{ background: 'var(--br)', color: 'var(--brI)', boxShadow: '0 4px 14px rgba(0,0,0,.45)' }}
+          >
+            <Icono size={24}><path d="M8 5v14l11-7z" /></Icono>
+          </span>
+        ) : !iniciado && (
           <button
             type="button"
             onClick={() => void alternar()}
@@ -178,6 +246,26 @@ function Reproductor({ datos }: { datos: VideoNfl }) {
         )}
       </div>
 
+      {!expandido ? (
+        <div className="min-w-0 flex-1">
+          <p className="text-[12px] font-bold uppercase tracking-wider" style={{ color: 'var(--br)' }}>Video · {datos.semana}</p>
+          {titulo}
+          <p className="text-[12px] mt-1" style={{ color: 'var(--mut)' }}>{datos.duracion} · {datos.fecha}</p>
+          <button
+            ref={botonAbrir}
+            type="button"
+            onClick={abrir}
+            className="mt-2 flex w-full min-h-[44px] items-center justify-center gap-1 rounded-[10px] text-[14px] font-bold"
+            style={{ background: 'var(--br)', color: 'var(--brI)' }}
+          >
+            <Icono size={18}><path d="M8 5v14l11-7z" /></Icono>
+            Ver video
+          </button>
+          <button ref={botonCambio} type="button" onClick={onCambiar} className="mt-2 flex w-full min-h-[44px] items-center justify-center rounded-[10px] px-2 py-1 text-[12px] font-bold leading-tight" style={estiloBoton}>
+            {otroTexto}
+          </button>
+        </div>
+      ) : (
       <div className="mt-1 mx-auto w-full max-w-[340px]">
         <input
           type="range"
@@ -198,6 +286,7 @@ function Reproductor({ datos }: { datos: VideoNfl }) {
         />
         <div className="flex items-center gap-2">
           <button
+            ref={botonPlay}
             type="button"
             onClick={() => void alternar()}
             aria-label={reproduciendo ? 'Pausar video' : 'Reproducir video'}
@@ -246,63 +335,66 @@ function Reproductor({ datos }: { datos: VideoNfl }) {
           )}
         </div>
       </div>
+      )}
+      </div>
+
+      {expandido && (
+        <>
+          <button
+            ref={botonCambio}
+            type="button"
+            onClick={onCambiar}
+            className="mt-2 mx-auto flex w-full max-w-[340px] min-h-[44px] items-center justify-center rounded-[10px] px-3 py-2 text-[14px] font-bold"
+            style={estiloBoton}
+          >
+            {otroTexto}
+          </button>
+
+          <p className="text-[12px] mt-2" style={{ color: 'var(--ink2)' }}>
+            {datos.fecha}. Metrín explica resultados, clasificados, eliminados y cruces. Dura {datos.duracion}, con voz y subtítulos.
+          </p>
+          <p className="text-[12px] mt-2 text-center" style={{ color: 'var(--mut)' }}>{datos.nota}</p>
+
+          <details className="mt-2">
+            <summary className="cursor-pointer text-[12px] font-bold min-h-[44px] flex items-center" style={{ color: 'var(--ink)' }}>
+              Resumen de lo que muestra el video
+            </summary>
+            <div className="text-[12px] leading-snug space-y-1" style={{ color: 'var(--ink2)' }}>
+              {datos.resumen.map(r => (
+                <p key={r.titulo}><strong>{r.titulo}:</strong> {r.texto}</p>
+              ))}
+            </div>
+          </details>
+        </>
+      )}
     </>
   );
 }
 
-/** Muestra el video de Metrín más reciente y permite alternar con el anterior. */
+/** Muestra el video de Metrín más reciente en tarjeta compacta y permite alternar con el anterior. */
 export default function NflVideoMetrin() {
   const [indice, setIndice] = useState(0);
+  const [expandido, setExpandido] = useState(false);
+  const [cambiado, setCambiado] = useState(false);
   const datos = VIDEOS_NFL[indice];
   const otro = VIDEOS_NFL[indice === 0 ? 1 : 0];
 
   return (
     <section
       aria-labelledby="nfl-video-metrin"
-      className="nfl-reveal rounded-[16px] p-4"
-      style={{ background: 'var(--sf)', border: '1px solid var(--ln)' }}
+      className="rounded-[16px] p-3"
+      style={{ background: 'var(--sf)', border: '1px solid var(--ln)', scrollMarginTop: 12 }}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="senal mb-1" style={{ color: 'var(--br)' }}>Video · {datos.semana}</p>
-          <h2 id="nfl-video-metrin" className="font-display" style={{ fontSize: 27, lineHeight: 1, color: 'var(--ink)' }}>
-            Metrín te cuenta la NFL
-          </h2>
-        </div>
-        <span className="rounded-full px-2 py-1 text-[11px] font-bold shrink-0" style={{ background: 'var(--brS)', color: 'var(--br)' }}>
-          {datos.fecha}
-        </span>
-      </div>
-
-      <p className="text-[12px] mt-1.5" style={{ color: 'var(--ink2)' }}>
-        Metrín explica resultados, clasificados, eliminados y cruces. Dura {datos.duracion}, con voz y subtítulos. Se reproduce solo si tocas play.
-      </p>
-
-      <Reproductor key={datos.src} datos={datos} />
-
-      {otro && (
-        <button
-          type="button"
-          onClick={() => setIndice(indice === 0 ? 1 : 0)}
-          className="mt-2 mx-auto flex w-full max-w-[340px] min-h-[44px] items-center justify-center rounded-[10px] px-3 py-2 text-[14px] font-bold"
-          style={estiloBoton}
-        >
-          {indice === 0 ? `◀ Ver el video anterior: ${otro.semana}` : `Volver al más reciente: ${otro.semana} ▶`}
-        </button>
-      )}
-
-      <p className="text-[11px] mt-2 text-center" style={{ color: 'var(--mut)' }}>{datos.nota}</p>
-
-      <details className="mt-2">
-        <summary className="cursor-pointer text-[12px] font-bold min-h-[44px] flex items-center" style={{ color: 'var(--ink)' }}>
-          Resumen de lo que muestra el video
-        </summary>
-        <div className="text-[11px] leading-snug space-y-1" style={{ color: 'var(--ink2)' }}>
-          {datos.resumen.map(r => (
-            <p key={r.titulo}><strong>{r.titulo}:</strong> {r.texto}</p>
-          ))}
-        </div>
-      </details>
+      <Reproductor
+        key={datos.src}
+        datos={datos}
+        expandido={expandido}
+        onExpandir={() => setExpandido(true)}
+        onCerrar={() => setExpandido(false)}
+        otroTexto={indice === 0 ? `◀ Ver el video anterior: ${otro.semana}` : `Volver al más reciente: ${otro.semana} ▶`}
+        onCambiar={() => { setCambiado(true); setIndice(indice === 0 ? 1 : 0); }}
+        enfocarCambio={cambiado}
+      />
     </section>
   );
 }
