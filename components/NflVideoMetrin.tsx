@@ -2,23 +2,57 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-/** Datos del video vigente: para publicar un corte nuevo basta cambiar esta constante. */
-const VIDEO_NFL = {
-  src: '/videos/metrin-nfl-semana-15-23dic.mp4',
-  poster: '/videos/metrin-nfl-semana-15-23dic-poster.jpg',
-  fecha: '23 dic 2026',
-  semana: 'Semana 15',
-  duracion: '1:30',
-  nota: 'Semana 15 completa, al corte del 23 dic. Provisional hasta la Semana 18. Fuentes: NFL.com y CBS Sports.',
-  resumen: [
-    { titulo: 'Resultado de la semana', texto: 'Patriots 23-20 Chiefs; Patriots entra a zona de playoffs.' },
-    { titulo: 'Ya clasificados', texto: 'Bills 12-2, Jaguars 10-4, 49ers 13-1 y Panthers 8-6.' },
-    { titulo: 'Cruces AFC', texto: 'Broncos-Patriots, Jaguars-Steelers y Bengals-Chiefs. Bills descansa.' },
-    { titulo: 'Cruces NFC', texto: 'Bears-Seahawks, Giants-Vikings y Panthers-Lions. 49ers descansa.' },
-    { titulo: 'En la pelea, fuera de zona', texto: 'Browns, Packers, Rams y Commanders. Otros 14 equipos están eliminados.' },
-    { titulo: 'Cierre', texto: 'Entrada $100, tu campeón del Super Bowl vale +5, quiniela.cyberedumx.com.' },
-  ],
+/**
+ * Videos de Metrín, del más reciente al anterior (máximo dos).
+ * Para publicar un corte nuevo: ponlo primero y deja solo el de la semana previa como segundo.
+ */
+type VideoNfl = {
+  src: string;
+  poster: string;
+  fecha: string;
+  semana: string;
+  duracion: string;
+  nota: string;
+  resumen: { titulo: string; texto: string }[];
 };
+
+const VIDEOS_NFL: VideoNfl[] = [
+  {
+    src: '/videos/metrin-nfl-semana-17-previa-30dic.mp4',
+    poster: '/videos/metrin-nfl-semana-17-previa-30dic-poster.jpg',
+    fecha: '30 dic 2026',
+    semana: 'Semana 17',
+    duracion: '1:55',
+    nota: 'Previa de la Semana 17, al corte del 30 dic. Provisional hasta la Semana 18. Fuentes: NFL.com, ESPN y Yahoo Sports.',
+    resumen: [
+      { titulo: 'Juego estelar', texto: 'Lions en Bears, domingo 3 ene, 15:25 (hora del centro de México). El ganador es campeón del Norte de la NFC.' },
+      { titulo: 'Partidos clave', texto: 'Ravens-Bengals jue 31 dic 19:15; Chiefs-Chargers sáb 2 ene 19:00; domingo 3 ene: Bills-Dolphins y Seahawks-Panthers 12:00, Broncos-Patriots 19:20.' },
+      { titulo: 'Ya clasificados', texto: 'Bills 13-2, Broncos 11-4, Jaguars 11-4, 49ers 13-2, Bears 12-3, Panthers 9-6 y Lions 12-3.' },
+      { titulo: 'Si ganan, están dentro', texto: 'Bengals, Chiefs, Vikings y Seahawks.' },
+      { titulo: 'Ganar y esperar ayuda', texto: 'Steelers, Patriots y Giants.' },
+      { titulo: 'Cruces AFC si acabara hoy', texto: 'Broncos-Patriots, Jaguars-Steelers y Bengals-Chiefs. Bills descansa.' },
+      { titulo: 'Cruces NFC si acabara hoy', texto: 'Bears-Seahawks, Panthers-Vikings y Giants-Lions. 49ers descansa.' },
+      { titulo: 'En la pelea, fuera de zona', texto: 'Browns, Packers, Rams y Commanders. Otros 14 equipos están eliminados.' },
+      { titulo: 'Cierre', texto: 'Inscríbete en quiniela.cyberedumx.com: entrada $100, tu campeón del Super Bowl vale +5.' },
+    ],
+  },
+  {
+    src: '/videos/metrin-nfl-semana-16-30dic.mp4',
+    poster: '/videos/metrin-nfl-semana-16-30dic-poster.jpg',
+    fecha: '30 dic 2026',
+    semana: 'Semana 16',
+    duracion: '1:35',
+    nota: 'Semana 16 completa, al corte del 30 dic. Provisional hasta la Semana 18. Fuentes: NFL.com y CBS Sports.',
+    resumen: [
+      { titulo: 'Resultado de la semana', texto: 'Bills 24-20 Broncos; Bills sigue como número 1 de la AFC.' },
+      { titulo: 'Ya clasificados', texto: 'Bills 13-2, Broncos 11-4, Jaguars 11-4, 49ers 13-2, Bears 12-3, Panthers 9-6 y Lions 12-3.' },
+      { titulo: 'Cruces AFC', texto: 'Broncos-Patriots, Jaguars-Steelers y Bengals-Chiefs. Bills descansa.' },
+      { titulo: 'Cruces NFC', texto: 'Bears-Seahawks, Panthers-Vikings y Giants-Lions. 49ers descansa.' },
+      { titulo: 'En la pelea, fuera de zona', texto: 'Browns, Packers, Rams y Commanders. Otros 14 equipos están eliminados.' },
+      { titulo: 'Cierre', texto: 'Entrada $100, tu campeón del Super Bowl vale +5, quiniela.cyberedumx.com.' },
+    ],
+  },
+];
 
 type VideoIphone = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
 
@@ -35,8 +69,11 @@ function Icono({ children, size = 20 }: { children: ReactNode; size?: number }) 
   );
 }
 
-/** Video vertical de Metrín. Sin autoplay; la barra va debajo para no tapar los subtítulos. */
-export default function NflVideoMetrin() {
+/**
+ * Reproductor vertical. Sin autoplay; la barra va debajo para no tapar los subtítulos.
+ * Se monta con `key={datos.src}`: al cambiar de video todo su estado empieza de cero.
+ */
+function Reproductor({ datos }: { datos: VideoNfl }) {
   const ref = useRef<VideoIphone>(null);
   const [iniciado, setIniciado] = useState(false);
   const [reproduciendo, setReproduciendo] = useState(false);
@@ -57,6 +94,8 @@ export default function NflVideoMetrin() {
     video.addEventListener('webkitbeginfullscreen', entra);
     video.addEventListener('webkitendfullscreen', sale);
     return () => {
+      // Al cambiar de video: detenerlo antes de sacarlo del DOM.
+      video.pause();
       document.removeEventListener('fullscreenchange', cambio);
       video.removeEventListener('webkitbeginfullscreen', entra);
       video.removeEventListener('webkitendfullscreen', sale);
@@ -97,29 +136,9 @@ export default function NflVideoMetrin() {
     else sinSoporte();
   };
 
-  const total = duracion ? reloj(duracion) : VIDEO_NFL.duracion;
+  const total = duracion ? reloj(duracion) : datos.duracion;
   return (
-    <section
-      aria-labelledby="nfl-video-metrin"
-      className="nfl-reveal rounded-[16px] p-4"
-      style={{ background: 'var(--sf)', border: '1px solid var(--ln)' }}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="senal mb-1" style={{ color: 'var(--br)' }}>Video · {VIDEO_NFL.semana}</p>
-          <h2 id="nfl-video-metrin" className="font-display" style={{ fontSize: 27, lineHeight: 1, color: 'var(--ink)' }}>
-            Metrín te cuenta la NFL
-          </h2>
-        </div>
-        <span className="rounded-full px-2 py-1 text-[11px] font-bold shrink-0" style={{ background: 'var(--brS)', color: 'var(--br)' }}>
-          {VIDEO_NFL.fecha}
-        </span>
-      </div>
-
-      <p className="text-[12px] mt-1.5" style={{ color: 'var(--ink2)' }}>
-        Metrín explica resultados, clasificados, eliminados y cruces. Dura {VIDEO_NFL.duracion}, con voz y subtítulos. Se reproduce solo si tocas play.
-      </p>
-
+    <>
       <div className="relative mt-3 mx-auto w-full max-w-[340px]">
         <video
           ref={ref}
@@ -127,8 +146,8 @@ export default function NflVideoMetrin() {
           style={{ border: '1px solid var(--ln)', aspectRatio: '9 / 16' }}
           playsInline
           preload="none"
-          poster={VIDEO_NFL.poster}
-          aria-label={`Video de Metrín con la actualización de la NFL (${VIDEO_NFL.semana}), al corte del ${VIDEO_NFL.fecha}.`}
+          poster={datos.poster}
+          aria-label={`Video de Metrín con la actualización de la NFL (${datos.semana}), al corte del ${datos.fecha}.`}
           onClick={e => { if (!e.currentTarget.controls) void alternar(); }}
           onPlay={() => { setIniciado(true); setReproduciendo(true); }}
           onPause={() => { setReproduciendo(false); setEsperando(false); }}
@@ -143,8 +162,8 @@ export default function NflVideoMetrin() {
           onVolumeChange={e => setSilenciado(e.currentTarget.muted)}
           onError={fallo}
         >
-          <source src={VIDEO_NFL.src} type="video/mp4" onError={fallo} />
-          Tu navegador no puede reproducir este video. <a href={VIDEO_NFL.src}>Descárgalo aquí</a>.
+          <source src={datos.src} type="video/mp4" onError={fallo} />
+          Tu navegador no puede reproducir este video. <a href={datos.src}>Descárgalo aquí</a>.
         </video>
         {!iniciado && (
           <button
@@ -220,22 +239,66 @@ export default function NflVideoMetrin() {
           {(error || esperando) && (
             <p className="text-[12px] mt-1.5" style={{ color: 'var(--mut)' }}>
               {error || 'Cargando video…'}{' '}
-              <a href={VIDEO_NFL.src} download className="inline-flex items-center min-h-[44px] font-bold underline" style={{ color: 'var(--br)' }}>
+              <a href={datos.src} download className="inline-flex items-center min-h-[44px] font-bold underline" style={{ color: 'var(--br)' }}>
                 Descargar video
               </a>
             </p>
           )}
         </div>
       </div>
+    </>
+  );
+}
 
-      <p className="text-[11px] mt-2 text-center" style={{ color: 'var(--mut)' }}>{VIDEO_NFL.nota}</p>
+/** Muestra el video de Metrín más reciente y permite alternar con el anterior. */
+export default function NflVideoMetrin() {
+  const [indice, setIndice] = useState(0);
+  const datos = VIDEOS_NFL[indice];
+  const otro = VIDEOS_NFL[indice === 0 ? 1 : 0];
+
+  return (
+    <section
+      aria-labelledby="nfl-video-metrin"
+      className="nfl-reveal rounded-[16px] p-4"
+      style={{ background: 'var(--sf)', border: '1px solid var(--ln)' }}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="senal mb-1" style={{ color: 'var(--br)' }}>Video · {datos.semana}</p>
+          <h2 id="nfl-video-metrin" className="font-display" style={{ fontSize: 27, lineHeight: 1, color: 'var(--ink)' }}>
+            Metrín te cuenta la NFL
+          </h2>
+        </div>
+        <span className="rounded-full px-2 py-1 text-[11px] font-bold shrink-0" style={{ background: 'var(--brS)', color: 'var(--br)' }}>
+          {datos.fecha}
+        </span>
+      </div>
+
+      <p className="text-[12px] mt-1.5" style={{ color: 'var(--ink2)' }}>
+        Metrín explica resultados, clasificados, eliminados y cruces. Dura {datos.duracion}, con voz y subtítulos. Se reproduce solo si tocas play.
+      </p>
+
+      <Reproductor key={datos.src} datos={datos} />
+
+      {otro && (
+        <button
+          type="button"
+          onClick={() => setIndice(indice === 0 ? 1 : 0)}
+          className="mt-2 mx-auto flex w-full max-w-[340px] min-h-[44px] items-center justify-center rounded-[10px] px-3 py-2 text-[14px] font-bold"
+          style={estiloBoton}
+        >
+          {indice === 0 ? `◀ Ver el video anterior: ${otro.semana}` : `Volver al más reciente: ${otro.semana} ▶`}
+        </button>
+      )}
+
+      <p className="text-[11px] mt-2 text-center" style={{ color: 'var(--mut)' }}>{datos.nota}</p>
 
       <details className="mt-2">
         <summary className="cursor-pointer text-[12px] font-bold min-h-[44px] flex items-center" style={{ color: 'var(--ink)' }}>
           Resumen de lo que muestra el video
         </summary>
         <div className="text-[11px] leading-snug space-y-1" style={{ color: 'var(--ink2)' }}>
-          {VIDEO_NFL.resumen.map(r => (
+          {datos.resumen.map(r => (
             <p key={r.titulo}><strong>{r.titulo}:</strong> {r.texto}</p>
           ))}
         </div>

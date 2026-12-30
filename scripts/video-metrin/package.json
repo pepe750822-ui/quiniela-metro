@@ -1,0 +1,16 @@
+{
+  "name": "video-metrin",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "render": "node render.mjs datos/semana-15.json"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-nfl-logos": "^1.0.3",
+    "three": "^0.188.0"
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "id": "semana-15-23dic",
+  "semana": 15,
+  "corte": "23 dic 2026",
+  "corteLargo": "Semana 15 completa · corte 23 dic 2026",
+  "fuentes": [
+    "https://www.nfl.com/news/week-16-playoff-scenarios",
+    "https://www.cbssports.com/nfl/news/nfl-playoff-clinching-scenarios-week-16-2026-scenarios/",
+    "https://www.dazn.com/en-CA/news/football/nfl-playoff-picture-2026-clinching-scenarios-eliminated-teams-week-16/1nhitsq18pu2k1k10zs4yzaew3",
+    "https://sports.yahoo.com/nfl/article/nfl-playoff-picture-week-16-patriots-re-enter-postseason-field-with-monday-miracle-053335883.html",
+    "https://www.cbssports.com/nfl/news/nfl-week-15-grades-2026-bengals-panthers-steelers/",
+    "https://www.americanfootballinternational.com/nfl-week-15-roundup-bills-clinch-afc-east-lions-tighten-nfc-north-race-as-patriots-stun-chiefs"
+  ],
+  "equipos": {
+    "buf": "Bills", "den": "Broncos", "jax": "Jaguars", "cin": "Bengals", "kc": "Chiefs", "pit": "Steelers", "ne": "Patriots", "cle": "Browns",
+    "bal": "Ravens", "ind": "Colts", "ten": "Titans", "lac": "Chargers", "mia": "Dolphins", "hou": "Texans", "lv": "Raiders", "nyj": "Jets",
+    "sf": "49ers", "chi": "Bears", "nyg": "Giants", "car": "Panthers", "det": "Lions", "min": "Vikings", "sea": "Seahawks", "gb": "Packers",
+    "lar": "Rams", "was": "Commanders", "dal": "Cowboys", "tb": "Buccaneers", "ari": "Cardinals", "atl": "Falcons", "no": "Saints", "phi": "Eagles"
+  },
+  "resultados": [
+    { "gana": "ne", "pg": 23, "pierde": "kc", "pp": 20, "estelar": true },
+    { "gana": "buf", "pg": 34, "pierde": "chi", "pp": 28 },
+    { "gana": "jax", "pg": 16, "pierde": "hou", "pp": 10 },
+    { "gana": "car", "pg": 45, "pierde": "cin", "pp": 20 },
+    { "gana": "sf", "pg": 31, "pierde": "lac", "pp": 21 },
+    { "gana": "det", "pg": 27, "pierde": "min", "pp": 24 }
+  ],
+  "siembra": {
+    "AFC": [["buf", "12-2"], ["den", "11-3"], ["jax", "10-4"], ["cin", "9-5"], ["kc", "9-5"], ["pit", "8-5-1"], ["ne", "8-6"]],
+    "NFC": [["sf", "13-1"], ["chi", "11-3"], ["nyg", "8-5-1"], ["car", "8-6"], ["det", "11-3"], ["min", "10-4"], ["sea", "9-5"]]
+  },
+  "clasificados": ["buf", "jax", "sf", "car"],
+  "enPelea": [["cle", "8-6"], ["gb", "8-6"], ["lar", "8-6"], ["was", "6-7-1"]],
+  "eliminados": {
+    "AFC": ["hou", "lv", "nyj", "bal", "ind", "ten", "lac", "mia"],
+    "NFC": ["dal", "tb", "ari", "atl", "no", "phi"]
+  },
+  "escenas": [
+    { "tipo": "intro", "fija": true, "frases": [
+      { "sub": "¡Hola! Soy Metrín, y esto es Quiniela Metro NFL: playoffs explicados fácil.", "voz": "¡Hola! Soy Metrín, y esto es Quiniela Metro, ene efe ele: pléiofs explicados fácil." } ] },
+    { "tipo": "titulo", "texto": "Así quedan los playoffs si acabara hoy", "chips": ["Clasificados", "Comodines", "Cruces"], "frases": [
+      { "sub": "Así quedan los playoffs si acabara hoy: clasificados, comodines y cruces.", "voz": "Así quedan los pléiofs si acabara hoy: clasificados, comodines y cruces." } ] },
+    { "tipo": "resultados", "frases": [
+      { "sub": "En la semana 15, Patriots venció 23 a 20 a Chiefs y se metió a zona de playoffs.", "voz": "En la semana quince, Péitriots venció veintitrés a veinte a Chifs, y se metió a zona de pléiofs." },
+      { "sub": "También ganaron Bills, Jaguars, Panthers, 49ers y Lions.", "voz": "También ganaron Bils, Yáguars, Pánters, Forti náiners y Láions." } ] },
+    { "tipo": "reglas", "frases": [
+      { "sub": "Van 7 equipos por conferencia: 4 campeones de división y 3 comodines.", "voz": "Van siete equipos por conferencia: cuatro campeones de división, y tres comodines." },
+      { "sub": "El sembrado número 1 descansa la primera ronda.", "voz": "El sembrado número uno descansa la primera ronda." } ] },
+    { "tipo": "clasificados", "frases": [
+      { "sub": "Ya tienen boleto: Bills, Jaguars, 49ers y Panthers.", "voz": "Ya tienen boleto: Bils, Yáguars, Forti náiners y Pánters." } ] },
+    { "tipo": "siembra", "conf": "AFC", "frases": [
+      { "sub": "En la Americana, Bills es el 1. Siguen Broncos, Jaguars y Bengals.", "voz": "En la Americana, Bils es el uno. Siguen Bróncos, Yáguars y Béngals." },
+      { "sub": "Los comodines: Chiefs, Steelers y Patriots.", "voz": "Los comodines: Chifs, Stílers y Péitriots." } ] },
+    { "tipo": "siembra", "conf": "NFC", "frases": [
+      { "sub": "En la Nacional, 49ers es el 1. Siguen Bears, Giants y Panthers.", "voz": "En la Nacional, Forti náiners es el uno. Siguen Bers, Yáiants y Pánters." },
+      { "sub": "Los comodines: Lions, Vikings y Seahawks.", "voz": "Los comodines: Láions, Váikings y Síjoks." } ] },
+    { "tipo": "eliminados", "frases": [
+      { "sub": "Fuera de zona, pero en la pelea: Browns, Packers, Rams y Commanders.", "voz": "Fuera de zona, pero en la pelea: Bráuns, Pákers, Rams y Cománders." },
+      { "sub": "Los otros 14 equipos ya están eliminados.", "voz": "Los otros catorce equipos ya están eliminados." } ] },
+    { "tipo": "cruces", "conf": "AFC", "frases": [
+      { "sub": "Los cruces de la Americana: Broncos contra Patriots, Jaguars contra Steelers y Bengals contra Chiefs. Bills descansa.", "voz": "Los cruces de la Americana: Bróncos contra Péitriots, Yáguars contra Stílers, y Béngals contra Chifs. Bils descansa." } ] },
+    { "tipo": "cruces", "conf": "NFC", "frases": [
+      { "sub": "En la Nacional: Bears contra Seahawks, Giants contra Vikings y Panthers contra Lions. 49ers descansa.", "voz": "En la Nacional: Bers contra Síjoks, Yáiants contra Váikings, y Pánters contra Láions. Forti náiners descansa." } ] },
+    { "tipo": "cierre", "fija": true, "url": "quiniela.cyberedumx.com", "entrada": "$100", "bono": "+5", "frases": [
+      { "sub": "Todo es provisional hasta la semana 18.", "voz": "Todo es provisional hasta la semana dieciocho." },
+      { "sub": "Entra por 100 pesos y elige a tu campeón del Super Bowl: vale 5 puntos extra.", "voz": "Entra por cien pesos y elige a tu campeón del Súper Bol: vale cinco puntos extra." },
+      { "sub": "quiniela.cyberedumx.com. ¡Nos vemos en el andén!", "voz": "Quiniela, punto, sáiber édu eme equis, punto com. ¡Nos vemos en el andén!" } ] }
+  ]
+}
