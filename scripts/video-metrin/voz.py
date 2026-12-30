@@ -62,6 +62,13 @@ def eventos(datos, esc, frases):
         est = next((r for r in rs if r.get('estelar')), rs[0])
         ev[est['gana']] = f0['inicio'] + 0.15
         nombrados([r['gana'] for r in rs if r is not est], frases[1:] or frases)
+    elif t == 'partidos':
+        ps = datos['partidos']
+        est = next((p for p in ps if p.get('estelar')), ps[0])
+        ev[est['clave']] = f0['inicio'] + 0.15
+        nombrados([p['clave'] for p in ps if p is not est], frases[1:] or frases)
+    elif t == 'boletos':
+        nombrados([k for g in datos['boletos'] for k in g['equipos']], frases)
     elif t == 'reglas':
         a = momento([f0], '4', f0['inicio'] + 0.35 * (f0['fin'] - f0['inicio']))
         b = momento([f0], '3', f0['inicio'] + 0.7 * (f0['fin'] - f0['inicio']))

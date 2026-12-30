@@ -350,10 +350,83 @@ function cruces(esc, ctx) {
   return s;
 }
 
+// ------------------------------------------------------------ partidos
+function partidos(esc, ctx) {
+  const s = base(), ev = esc.eventos, t0 = esc.inicio, { datos, logos } = ctx, nom = datos.equipos;
+  titulo(s, t0, 'Partidos clave', `Semana ${datos.semana} · hora del centro de México`);
+  const est = datos.partidos.find(p => p.estelar) || datos.partidos[0];
+  const otros = datos.partidos.filter(p => p !== est);
+  const big = tarjeta(1000, 440, (g, w) => {
+    pildora(g, 'Juego estelar', w / 2, 44, 42, COL.vino, COL.crema);
+    for (const [id, x] of [[est.visita, 180], [est.local, 820]]) {
+      logo(g, logos[id], x, 180, 100);
+      texto(g, nom[id], x, 326, 70, { peso: 900, ancho: 320 });
+    }
+    texto(g, 'VS', w / 2, 150, 150, { color: COL.oro, peso: 900, borde: 14 });
+    texto(g, est.dia, w / 2, 254, 50, { ancho: 260 });
+    texto(g, est.hora, w / 2, 320, 76, { color: COL.oro, peso: 900, ancho: 260 });
+    if (est.nota) {
+      g.fillStyle = COL.naranja; rectR(g, 30, 372, w - 60, 54, 27); g.fill();
+      texto(g, est.nota, w / 2, 401, 46, { color: COL.noche, peso: 900, ancho: w - 100 });
+    }
+  }, { canto: COL.naranja, borde: COL.oro });
+  s.add(big, 540, 535, 0);
+  aterriza(s, big, ev[est.clave], { z: 900, giro: 0.8 });
+
+  const paso = Math.min(95, 470 / Math.max(1, otros.length)), alto = paso - 8;
+  otros.forEach((p, i) => {
+    const y = 770 + i * paso + alto / 2;
+    s.add(tarjeta(1000, alto, null, { ...vacio, grosor: 8, radio: 18, canto: '#1a2244' }), 540, y, -40);
+    const o = tarjeta(1000, alto, (g, W, h) => {
+      const m = h / 2, rl = h * 0.43;
+      g.fillStyle = COL.naranja; g.fillRect(0, 16, 8, h - 32);
+      logo(g, logos[p.visita], 24 + rl, m, rl);
+      logo(g, logos[p.local], W - 24 - rl, m, rl);
+      texto(g, nom[p.visita], 120, m + 3, 60, { alinear: 'left', peso: 900, ancho: 265 });
+      texto(g, nom[p.local], W - 120, m + 3, 60, { alinear: 'right', peso: 900, ancho: 265 });
+      texto(g, p.dia, W / 2, h * 0.28, 40, { color: '#c3c9d8', ancho: 220 });
+      texto(g, p.hora, W / 2, h * 0.73, 46, { color: COL.oro, peso: 900, ancho: 220 });
+    }, { grosor: 16, radio: 18 });
+    s.add(o, 540, y, 0);
+    aterriza(s, o, ev[p.clave], { dx: 500, z: 200 });
+  });
+  return s;
+}
+
+// ------------------------------------------------------------ boletos
+function boletos(esc, ctx) {
+  const s = base(), ev = esc.eventos, t0 = esc.inicio, { datos, logos } = ctx, nom = datos.equipos;
+  titulo(s, t0, 'Boletos en juego', 'Pueden amarrarlo en la semana ' + datos.semana);
+  const rec = Object.fromEntries([...datos.siembra.AFC, ...datos.siembra.NFC, ...datos.enPelea]);
+  const cw = 240, ch = 330;
+  datos.boletos.forEach((grupo, j) => {
+    const verde = grupo.tono === 'verde', tono = verde ? COL.verde : COL.naranja;
+    const yCab = 365 + j * 470, y = yCab + 63 + ch / 2;
+    const cab = tarjeta(1020, 90, (g, w, h) => {
+      texto(g, grupo.titulo, w / 2, h / 2 + 3, 62, { color: verde ? COL.crema : COL.noche, peso: 900, ancho: w - 50 });
+    }, { fondo: [tono, tono], canto: verde ? '#12753b' : '#a9500b', radio: 45, grosor: 16 });
+    s.add(cab, 540, yCab);
+    aterriza(s, cab, ev[grupo.equipos[0]] - 0.25, { dx: -900, giro: 0 });
+    const n = grupo.equipos.length;
+    grupo.equipos.forEach((id, i) => {
+      const x = 540 + (i - (n - 1) / 2) * (cw + 20);
+      s.add(tarjeta(cw, ch, null, { ...vacio, grosor: 8, canto: '#1a2244' }), x, y, -60);
+      const o = tarjeta(cw, ch, (g, w) => {
+        logo(g, logos[id], w / 2, 110, 90, { aro: tono });
+        texto(g, nom[id], w / 2, 240, 58, { peso: 900, ancho: w - 24 });
+        texto(g, rec[id] || '', w / 2, 298, 52, { color: COL.oro, ancho: w - 30 });
+      }, { canto: tono, borde: tono, anchoBorde: 8, grosor: 36 });
+      s.add(o, x, y);
+      aterriza(s, o, ev[id], { z: 800, giro: 1.5 });
+    });
+  });
+  return s;
+}
+
 // ------------------------------------------------------------ cierre
 function cierre(esc, ctx) {
   const s = base(), ev = esc.eventos, t0 = esc.inicio, d = esc.def;
-  const t = s.add(letrero('Entra a la quiniela', 96), 540, 190); aterriza(s, t, t0 + 0.25);
+  const t = s.add(letrero(d.titulo || 'Entra a la quiniela', 96), 540, 190); aterriza(s, t, t0 + 0.25);
   const url = tarjeta(1040, 190, (g, w, h) => {
     texto(g, d.url, w / 2, h / 2 + 6, 132, { color: COL.noche, peso: 900, ancho: w - 50 });
   }, { fondo: ['#FFFDF9', '#ffe9b8'], canto: COL.naranja, borde: COL.naranja, anchoBorde: 10, grosor: 40 });
@@ -372,5 +445,5 @@ function cierre(esc, ctx) {
   return s;
 }
 
-export const CONSTRUCTORES = { intro, titulo: escTitulo, resultados, reglas, clasificados, siembra, eliminados, cruces, cierre };
+export const CONSTRUCTORES = { intro, titulo: escTitulo, resultados, reglas, clasificados, siembra, eliminados, cruces, partidos, boletos, cierre };
 export const PROVISIONAL = new Set(['clasificados', 'siembra', 'eliminados', 'cruces']);

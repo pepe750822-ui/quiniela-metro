@@ -29,6 +29,15 @@ Genera un MP4 vertical (1080x1920, 30 fps, ~90 s) con narración en español a p
 Salida en `/tmp/w/out/<id>/` (o `--salida carpeta`): `<id>.mp4`, portada `<id>.jpg`, `narracion.wav`, `tiempos.json`.
 `--sin-audio` omite la pista de audio.
 
+## Escenas opcionales
+
+- `partidos`: partidos de la semana desde `datos.partidos` (`visita`, `local`, `dia`, `hora`, `clave` = equipo cuyo nombre
+  en `sub` dispara la tarjeta; uno con `"estelar": true` y, si quieres, `nota`). La primera frase presenta el estelar.
+- `boletos`: boletos en juego desde `datos.boletos` (grupos con `titulo`, `tono` `verde`|`naranja` y `equipos`).
+  El récord sale de `siembra` o `enPelea`; cada equipo se nombra una vez en los `sub`.
+
+La escena `cierre` acepta `titulo` opcional (si falta: "Entra a la quiniela").
+
 ## Archivos
 
 | Archivo | Qué hace |

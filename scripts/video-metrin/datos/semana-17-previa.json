@@ -1,0 +1,385 @@
+{
+ "id": "semana-17-previa-30dic",
+ "semana": 17,
+ "corte": "30 dic 2026",
+ "corteLargo": "Previa de la Semana 17 · corte 30 dic 2026",
+ "fuentes": [
+  "https://media.nfl.com/football-information/2026/playoff-scenarios/week-17-playoff-scenarios",
+  "https://www.nfl.com/news/playoff-clinching-scenarios-for-week-17-of-2026-nfl-season",
+  "https://www.espn.com/nfl/story/_/id/50910070/nfl-playoff-picture-2026-clinching-scenarios-week-17",
+  "https://sports.yahoo.com/nfl/articles/nfl-week-17-schedule-tv-120107930.html",
+  "https://www.cbssports.com/nfl/news/nfl-playoff-clinching-scenarios-week-17/"
+ ],
+ "equipos": {
+  "buf": "Bills",
+  "den": "Broncos",
+  "jax": "Jaguars",
+  "cin": "Bengals",
+  "kc": "Chiefs",
+  "pit": "Steelers",
+  "ne": "Patriots",
+  "cle": "Browns",
+  "bal": "Ravens",
+  "ind": "Colts",
+  "ten": "Titans",
+  "lac": "Chargers",
+  "mia": "Dolphins",
+  "hou": "Texans",
+  "lv": "Raiders",
+  "nyj": "Jets",
+  "sf": "49ers",
+  "chi": "Bears",
+  "nyg": "Giants",
+  "car": "Panthers",
+  "det": "Lions",
+  "min": "Vikings",
+  "sea": "Seahawks",
+  "gb": "Packers",
+  "lar": "Rams",
+  "was": "Commanders",
+  "dal": "Cowboys",
+  "tb": "Buccaneers",
+  "ari": "Cardinals",
+  "atl": "Falcons",
+  "no": "Saints",
+  "phi": "Eagles"
+ },
+ "siembra": {
+  "AFC": [
+   [
+    "buf",
+    "13-2"
+   ],
+   [
+    "den",
+    "11-4"
+   ],
+   [
+    "jax",
+    "11-4"
+   ],
+   [
+    "cin",
+    "10-5"
+   ],
+   [
+    "kc",
+    "10-5"
+   ],
+   [
+    "pit",
+    "8-6-1"
+   ],
+   [
+    "ne",
+    "8-7"
+   ]
+  ],
+  "NFC": [
+   [
+    "sf",
+    "13-2"
+   ],
+   [
+    "chi",
+    "12-3"
+   ],
+   [
+    "car",
+    "9-6"
+   ],
+   [
+    "nyg",
+    "8-6-1"
+   ],
+   [
+    "det",
+    "12-3"
+   ],
+   [
+    "min",
+    "10-5"
+   ],
+   [
+    "sea",
+    "10-5"
+   ]
+  ]
+ },
+ "clasificados": [
+  "buf",
+  "den",
+  "jax",
+  "sf",
+  "chi",
+  "car",
+  "det"
+ ],
+ "enPelea": [
+  [
+   "cle",
+   "8-7"
+  ],
+  [
+   "gb",
+   "8-7"
+  ],
+  [
+   "lar",
+   "8-7"
+  ],
+  [
+   "was",
+   "7-7-1"
+  ]
+ ],
+ "eliminados": {
+  "AFC": [
+   "hou",
+   "lv",
+   "nyj",
+   "bal",
+   "ind",
+   "ten",
+   "lac",
+   "mia"
+  ],
+  "NFC": [
+   "dal",
+   "tb",
+   "ari",
+   "atl",
+   "no",
+   "phi"
+  ]
+ },
+ "escenas": [
+  {
+   "tipo": "intro",
+   "fija": true,
+   "frases": [
+    {
+     "sub": "¡Hola! Soy Metrín, y esto es Quiniela Metro NFL: playoffs explicados fácil.",
+     "voz": "¡Hola! Soy Metrín, y esto es Quiniela Metro, ene efe ele: pléiofs explicados fácil."
+    }
+   ]
+  },
+  {
+   "tipo": "titulo",
+   "texto": "Semana 17: qué se juega cada equipo",
+   "chips": [
+    "Partidos",
+    "Boletos",
+    "Cruces"
+   ],
+   "frases": [
+    {
+     "sub": "Llega la semana 17: partidos clave, boletos en juego y cruces si acabara hoy.",
+     "voz": "Llega la semana diecisiete: partidos clave, boletos en juego, y cruces si acabara hoy."
+    }
+   ]
+  },
+  {
+   "tipo": "partidos",
+   "frases": [
+    {
+     "sub": "El juego estelar: Lions contra Bears, domingo a las 3:25 de la tarde. El que gane es campeón del Norte de la Nacional.",
+     "voz": "El juego estelar: Láions contra Bers, domingo a las tres veinticinco de la tarde. El que gane, es campeón del Norte de la Nacional."
+    },
+    {
+     "sub": "También juegan Bengals contra Ravens, Chiefs contra Chargers, Bills contra Dolphins, Seahawks contra Panthers y Broncos contra Patriots.",
+     "voz": "También juegan Béngals contra Réivens, Chifs contra Chárllers, Bils contra Dólfins, Síjoks contra Pánters, y Bróncos contra Péitriots."
+    }
+   ]
+  },
+  {
+   "tipo": "reglas",
+   "frases": [
+    {
+     "sub": "Van 7 equipos por conferencia: 4 campeones de división y 3 comodines.",
+     "voz": "Van siete equipos por conferencia: cuatro campeones de división, y tres comodines."
+    },
+    {
+     "sub": "El sembrado número 1 descansa la primera ronda.",
+     "voz": "El sembrado número uno descansa la primera ronda."
+    }
+   ]
+  },
+  {
+   "tipo": "clasificados",
+   "frases": [
+    {
+     "sub": "Ya son 7 con boleto. En la Americana: Bills, Broncos y Jaguars.",
+     "voz": "Ya son siete con boleto. En la Americana: Bils, Bróncos y Yáguars."
+    },
+    {
+     "sub": "En la Nacional: 49ers, Bears, Panthers y Lions.",
+     "voz": "En la Nacional: Forti náiners, Bers, Pánters y Láions."
+    }
+   ]
+  },
+  {
+   "tipo": "boletos",
+   "frases": [
+    {
+     "sub": "Quedan 7 boletos. Si ganan, ya están dentro: Bengals, Chiefs, Vikings y Seahawks.",
+     "voz": "Quedan siete boletos. Si ganan, ya están dentro: Béngals, Chifs, Váikings y Síjoks."
+    },
+    {
+     "sub": "Steelers, Patriots y Giants tienen que ganar y esperar ayuda.",
+     "voz": "Stílers, Péitriots y Yáiants tienen que ganar, y esperar ayuda."
+    }
+   ]
+  },
+  {
+   "tipo": "siembra",
+   "conf": "AFC",
+   "frases": [
+    {
+     "sub": "En la Americana, Bills es el 1, y lo asegura si gana. Siguen Broncos, Jaguars y Bengals.",
+     "voz": "En la Americana, Bils es el uno, y lo asegura si gana. Siguen Bróncos, Yáguars y Béngals."
+    },
+    {
+     "sub": "Los comodines: Chiefs, Steelers y Patriots.",
+     "voz": "Los comodines: Chifs, Stílers y Péitriots."
+    }
+   ]
+  },
+  {
+   "tipo": "siembra",
+   "conf": "NFC",
+   "frases": [
+    {
+     "sub": "En la Nacional, 49ers es el 1. Siguen Bears, Panthers y Giants.",
+     "voz": "En la Nacional, Forti náiners es el uno. Siguen Bers, Pánters y Yáiants."
+    },
+    {
+     "sub": "Los comodines: Lions, Vikings y Seahawks.",
+     "voz": "Los comodines: Láions, Váikings y Síjoks."
+    }
+   ]
+  },
+  {
+   "tipo": "eliminados",
+   "frases": [
+    {
+     "sub": "Fuera de zona, pero en la pelea: Browns, Packers, Rams y Commanders.",
+     "voz": "Fuera de zona, pero en la pelea: Bráuns, Pákers, Rams y Cománders."
+    },
+    {
+     "sub": "Los otros 14 equipos ya están eliminados.",
+     "voz": "Los otros catorce equipos ya están eliminados."
+    }
+   ]
+  },
+  {
+   "tipo": "cruces",
+   "conf": "AFC",
+   "frases": [
+    {
+     "sub": "Los cruces de la Americana: Broncos contra Patriots, Jaguars contra Steelers y Bengals contra Chiefs. Bills descansa.",
+     "voz": "Los cruces de la Americana: Bróncos contra Péitriots, Yáguars contra Stílers, y Béngals contra Chifs. Bils descansa."
+    }
+   ]
+  },
+  {
+   "tipo": "cruces",
+   "conf": "NFC",
+   "frases": [
+    {
+     "sub": "En la Nacional: Bears contra Seahawks, Panthers contra Vikings y Giants contra Lions. 49ers descansa.",
+     "voz": "En la Nacional: Bers contra Síjoks, Pánters contra Váikings, y Yáiants contra Láions. Forti náiners descansa."
+    }
+   ]
+  },
+  {
+   "tipo": "cierre",
+   "fija": true,
+   "url": "quiniela.cyberedumx.com",
+   "entrada": "$100",
+   "bono": "+5",
+   "frases": [
+    {
+     "sub": "Todo es provisional hasta la semana 18.",
+     "voz": "Todo es provisional hasta la semana dieciocho."
+    },
+    {
+     "sub": "¡Inscríbete a Quiniela Metro! Entra por 100 pesos y elige a tu campeón del Super Bowl: vale 5 puntos extra.",
+     "voz": "¡Inscríbete a Quiniela Metro! Entra por cien pesos y elige a tu campeón del Súper Bol: vale cinco puntos extra."
+    },
+    {
+     "sub": "La liga es quiniela.cyberedumx.com. ¡Nos vemos en el andén!",
+     "voz": "La liga es: quiniela, punto, sáiber édu eme equis, punto com. ¡Nos vemos en el andén!"
+    }
+   ],
+   "titulo": "¡Inscríbete ya!"
+  }
+ ],
+ "partidos": [
+  {
+   "visita": "det",
+   "local": "chi",
+   "dia": "Dom 3 ene",
+   "hora": "15:25",
+   "estelar": true,
+   "clave": "det",
+   "nota": "El ganador es campeón del Norte"
+  },
+  {
+   "visita": "bal",
+   "local": "cin",
+   "dia": "Jue 31 dic",
+   "hora": "19:15",
+   "clave": "cin"
+  },
+  {
+   "visita": "kc",
+   "local": "lac",
+   "dia": "Sáb 2 ene",
+   "hora": "19:00",
+   "clave": "kc"
+  },
+  {
+   "visita": "buf",
+   "local": "mia",
+   "dia": "Dom 3 ene",
+   "hora": "12:00",
+   "clave": "buf"
+  },
+  {
+   "visita": "sea",
+   "local": "car",
+   "dia": "Dom 3 ene",
+   "hora": "12:00",
+   "clave": "sea"
+  },
+  {
+   "visita": "den",
+   "local": "ne",
+   "dia": "Dom 3 ene",
+   "hora": "19:20",
+   "clave": "den"
+  }
+ ],
+ "boletos": [
+  {
+   "titulo": "Si ganan, están dentro",
+   "tono": "verde",
+   "equipos": [
+    "cin",
+    "kc",
+    "min",
+    "sea"
+   ]
+  },
+  {
+   "titulo": "Ganar y esperar ayuda",
+   "tono": "naranja",
+   "equipos": [
+    "pit",
+    "ne",
+    "nyg"
+   ]
+  }
+ ]
+}
