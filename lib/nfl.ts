@@ -68,7 +68,7 @@ export const NFL_EQUIPOS = [
 
 export const NFL_REGLAS = [
   { puntos: '+1', titulo: 'Ganador',  detalle: 'Quién gana el partido.' },
-  { puntos: '+1', titulo: 'Rango',    detalle: 'Diferencia: 1-7, 8-14 o 15+.' },
+  { puntos: '+1', titulo: 'Rango',    detalle: 'Acierta la diferencia de puntos (ver explicación en Pronósticos).' },
   { puntos: `+${NFL_BONO_CAMPEON}`, titulo: 'Campeón',  detalle: 'Elígelo antes de que empiecen los playoffs.' },
 ] as const;
 

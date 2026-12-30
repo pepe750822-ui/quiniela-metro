@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
 
-import { cargarJornadaActual } from '@/lib/jornadaActual';
 import { metrinBalones } from '@/components/assets';
 
 const featureContainer = {
@@ -22,7 +21,7 @@ const icono = (d: React.ReactNode) => (
 );
 
 const features = [
-  { titulo: 'Pozo real', desc: '$50 por jornada. Quien haga más puntos se lo lleva.', bg: 'var(--br)',
+  { titulo: 'Pozo real', desc: 'NFL Playoffs: $100 por jugador. Liga MX: $50 por jornada. Quien haga más puntos se lo lleva.', bg: 'var(--br)',
     icon: icono(<><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1a2 2 0 0 0 0 4v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1a2 2 0 0 0 0-4Z" /><path d="M9 9h6M9 13h6" /></>) },
   { titulo: 'Ranking en tiempo real', desc: 'Los puntos cambian en cuanto termina cada partido.', bg: '#1F6FB2',
     icon: icono(<><path d="M5 20V12M12 20V5M19 20v-9" /></>) },
@@ -36,12 +35,6 @@ export default function LandingPage() {
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setUser(data.user));
-  }, []);
-
-  const [jornada, setJornada] = useState<number | null>(null);
-
-  useEffect(() => {
-    cargarJornadaActual().then(setJornada);
   }, []);
 
   return (
@@ -66,7 +59,7 @@ export default function LandingPage() {
               </svg>
             </span>
             <span className="senal flex-1" style={{ fontSize: 12 }}>
-              Línea Quiniela{jornada ? ` · Estación J${jornada}` : ''}
+              Línea Quiniela · NFL y Liga MX
             </span>
           </div>
           <div className="relative">
@@ -122,7 +115,7 @@ export default function LandingPage() {
           <div className="flex-1 min-w-0">
             <p className="font-display" style={{ fontSize: 20, lineHeight: 1.05 }}>NFL Playoffs 2026-27</p>
             <p className="text-[12px] mt-0.5" style={{ opacity: 0.75 }}>
-              $100 entrada · Pozo real · Campeón +5 · Predice ganador y rango por partido
+              $100 por jugador · Pozo real · Campeón +5 · Predice ganador y rango por partido
             </p>
           </div>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>

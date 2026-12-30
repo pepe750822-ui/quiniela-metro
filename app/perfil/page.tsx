@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { getMontoJornada } from '@/lib/utils';
+import { getMontoJornada, TEMPORADA_ACTIVA } from '@/lib/utils';
+import { jornadasArchivadas } from '@/lib/archivo';
 import Encabezado from '@/components/ui/Encabezado';
 import ThemeToggle from '@/components/ThemeToggle';
 import Metrin from '@/components/ui/Metrin';
@@ -45,12 +46,21 @@ export default function PerfilPage() {
 
   useEffect(() => {
     if (!userId) return;
-    supabase
-      .from('quiniela_participaciones')
-      .select('*, quiniela:quiniela_extra(nombre)')
-      .eq('user_id', userId)
-      .order('jornada')
-      .then(({ data }) => setParticipaciones(data || []));
+    Promise.all([
+      supabase
+        .from('quiniela_participaciones')
+        .select('*, quiniela:quiniela_extra(nombre)')
+        .eq('user_id', userId)
+        .eq('temporada', TEMPORADA_ACTIVA)
+        .order('jornada'),
+      supabase
+        .from('quiniela_partidos')
+        .select('jornada, grupo, fecha_hora')
+        .eq('temporada', TEMPORADA_ACTIVA),
+    ]).then(([{ data }, { data: partidos }]) => {
+      const archivadas = jornadasArchivadas(partidos ?? []);
+      setParticipaciones((data ?? []).filter(p => !archivadas.has(p.jornada)));
+    });
   }, [userId]);
 
   const guardarApodo = async () => {
@@ -188,7 +198,7 @@ export default function PerfilPage() {
           </p>
         ) : (
           <ul>
-            {participaciones.filter(part => part.jornada <= 6).map((part, i) => (
+            {participaciones.map((part, i) => (
               <li key={part.id} className="flex items-center gap-3 py-3"
                 style={{ borderTop: i ? '1px solid var(--ln)' : 'none' }}>
                 <span className="flex items-center justify-center rounded-[8px] font-display shrink-0"

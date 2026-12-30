@@ -28,7 +28,7 @@ export default function InstallBanner() {
     <div className="fixed left-0 right-0 z-50 px-3" style={{ top: 'max(8px, env(safe-area-inset-top))' }}>
       <div className="max-w-lg mx-auto flex items-center gap-3 rounded-[16px] px-3 py-2.5 shadow-lg"
         style={{ background: 'var(--sf)', border: '1px solid var(--ln)', color: 'var(--ink)' }}>
-        <img src="/icons/icon-192.png" className="w-10 h-10 rounded-[10px] shrink-0" alt="" />
+        <img src="/icons/icon-192-v4.png" className="w-10 h-10 rounded-[10px] shrink-0" alt="" />
         <div className="flex-1 min-w-0">
           <p className="font-bold text-[15px] leading-tight">Instala la app</p>
           <p className="text-[13px] leading-tight" style={{ color: 'var(--mut)' }}>

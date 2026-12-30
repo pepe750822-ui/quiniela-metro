@@ -15,6 +15,18 @@
     {
       "path": "/api/cron/registrar-resultados",
       "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/nfl",
+      "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/nfl",
+      "schedule": "0 14 * * *"
+    },
+    {
+      "path": "/api/cron/nfl",
+      "schedule": "0 22 * * *"
     }
   ]
 }

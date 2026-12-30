@@ -10,10 +10,9 @@ import {
   NFL_RONDAS,
   NFL_TEMPORADA,
   NFL_TOTAL_PARTIDOS,
-  type NflRonda,
 } from '@/lib/nfl';
 import NflSupuesto from '@/components/NflSupuesto';
-import { NFL_STANDINGS_PREVIEW, type NflStandingsRespuesta } from '@/lib/nflStandings';
+import { NFL_STANDINGS_PREVIEW, nombrePartidoNfl, type NflStandingsRespuesta } from '@/lib/nflStandings';
 
 interface PartidoCuadro {
   id: string;
@@ -28,12 +27,6 @@ interface PartidoCuadro {
 }
 
 const esPorDefinir = (nombre: string) => nombre.toLowerCase().startsWith('por definir');
-
-const nombrePartido = (ronda: NflRonda, indice: number) => {
-  if (ronda.id === 'CONF') return indice === 0 ? 'Final de la NFC' : 'Final de la AFC';
-  if (ronda.id === 'SB') return 'Super Bowl LXI';
-  return `Juego ${indice + 1}`;
-};
 
 export default function CuadroNflPage() {
   const [partidos, setPartidos] = useState<PartidoCuadro[]>([]);
@@ -178,7 +171,7 @@ export default function CuadroNflPage() {
                     >
                       <div className="flex items-center justify-between gap-2 mb-2">
                         <p className="text-[11px] font-bold" style={{ color: 'var(--ink)' }}>
-                          {nombrePartido(ronda, indice)}
+                          {nombrePartidoNfl(ronda.id, indice, juegos)}
                         </p>
                         <span className="text-[10px]" style={{ color: 'var(--mut)' }}>
                           {formatearFechaCDMX(partido.fecha_hora)}

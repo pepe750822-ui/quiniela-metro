@@ -6,6 +6,9 @@ import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { Bandera } from '@/components/Bandera';
 import LigaLink from '@/components/LigaLink';
+import NflCalendarioCard from '@/components/NflCalendarioCard';
+import { fusionarNfl, novedadesNfl, type NflCalendarioRespuesta, type PartidoCalendarioNfl } from '@/lib/nflCalendario';
+import { esVigente } from '@/lib/archivo';
 import { formatearFechaCDMX, formatearDiaCDMX, formatearHoraCDMX, getFechaCDMX, TEMPORADA_ACTIVA } from '@/lib/utils';
 import { ChipPuntos } from '@/components/ui/Puntos';
 import { partidoBloqueado } from '@/lib/cierre';
@@ -54,6 +57,20 @@ interface MiPrediccion {
   clasificado_pred: string | null;
   como_termina_pred: string | null;
 }
+
+/** Partido NFL acomodado en la misma lista por día que el fútbol. */
+interface NflEnLista {
+  id: string;
+  fecha_hora: string;
+  nfl: PartidoCalendarioNfl;
+}
+
+const FILTROS = [
+  { id: 'todos', nombre: 'Todos' },
+  { id: 'futbol', nombre: 'Fútbol' },
+  { id: 'nfl', nombre: 'NFL' },
+] as const;
+type Filtro = (typeof FILTROS)[number]['id'];
 
 const PRED_COLS = 'partido_id, goles_local_pred, goles_visitante_pred, puntos_ganados, clasificado_pred, como_termina_pred';
 
@@ -119,7 +136,7 @@ export default function CalendarioPage() {
       toast.error('Error al cargar el calendario');
       console.error(error);
     } else {
-      setPartidos(data || []);
+      setPartidos((data || []).filter(esVigente));
     }
     setLoading(false);
   };
@@ -161,33 +178,137 @@ export default function CalendarioPage() {
     };
   }, []);
 
+  // Partidos NFL: cada 30 s si hay juego (60 s si no) y al volver a la pestaña. Si falla se conserva lo último.
+  const [nfl, setNfl] = useState<PartidoCalendarioNfl[] | null>(null);
+  const [errorNfl, setErrorNfl] = useState(false);
+  const [filtro, setFiltro] = useState<Filtro>('todos');
+  const [ahora, setAhora] = useState(() => Date.now());
+  const [ultimaCargaNfl, setUltimaCargaNfl] = useState(0);
+
   useEffect(() => {
-    if (partidos.length === 0) return;
-    const primerPendiente = partidos.find(p => p.estado === 'pendiente' || p.estado === 'en_curso');
-    if (primerPendiente) {
-      setTimeout(() => {
-        const el = document.getElementById(`partido-${primerPendiente.id}`);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    let vivo = true;
+    let enVuelo = false;
+    let ultimoIntento = 0;
+    let actualizado = '';
+    let lista: PartidoCalendarioNfl[] | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const programar = () => {
+      clearTimeout(timer);
+      const hayJuego = (lista ?? []).some(p => p.estado === 'in'
+        || (p.estado !== 'post' && new Date(p.fecha).getTime() <= Date.now()));
+      timer = setTimeout(() => {
+        programar();
+        if (document.visibilityState === 'visible') cargar();
+      }, hayJuego ? 30_000 : 60_000);
+    };
+
+    const cargar = async () => {
+      // Nunca dos peticiones a la vez ni más de una cada 5 s.
+      if (enVuelo || Date.now() - ultimoIntento < 5_000) return;
+      enVuelo = true;
+      ultimoIntento = Date.now();
+      try {
+        const res = await fetch('/api/nfl/calendario', { cache: 'no-store', signal: AbortSignal.timeout(20_000) });
+        const data = (await res.json()) as NflCalendarioRespuesta;
+        if (!res.ok || !data.ok) throw new Error('Calendario NFL no disponible');
+        // Una copia más vieja que la ya mostrada se ignora.
+        if (!vivo || data.actualizado < actualizado) return;
+        actualizado = data.actualizado;
+        const siguiente = fusionarNfl(lista, data.partidos, data.incompleto);
+        for (const n of novedadesNfl(lista, siguiente)) {
+          if (n.tipo === 'final') toast.success(n.texto);
+          else toast.info(n.texto);
         }
-      }, 600);
-    }
-  }, [partidos]);
+        lista = siguiente;
+        setNfl(siguiente);
+        setErrorNfl(false);
+        setUltimaCargaNfl(Date.now());
+        setAhora(Date.now());
+      } catch {
+        if (vivo) setErrorNfl(true);
+      } finally {
+        enVuelo = false;
+        if (vivo) programar();
+      }
+    };
+
+    const alVolver = () => {
+      if (document.visibilityState !== 'visible') return;
+      setAhora(Date.now());
+      cargar();
+    };
+
+    cargar();
+    programar();
+    const reloj = setInterval(() => setAhora(Date.now()), 15_000);
+    document.addEventListener('visibilitychange', alVolver);
+    window.addEventListener('focus', alVolver);
+    window.addEventListener('pageshow', alVolver);
+    return () => {
+      vivo = false;
+      clearTimeout(timer);
+      clearInterval(reloj);
+      document.removeEventListener('visibilitychange', alVolver);
+      window.removeEventListener('focus', alVolver);
+      window.removeEventListener('pageshow', alVolver);
+    };
+  }, []);
+
+  // Mis pronósticos de los playoffs que están en la quiniela; se recargan cuando uno termina.
+  const [predNfl, setPredNfl] = useState<Record<string, MiPrediccion | null>>({});
+  const enQuiniela = (nfl ?? []).filter(p => p.quinielaId);
+  const idsNflKey = enQuiniela.map(p => p.quinielaId).join(',');
+  const finalesNflKey = enQuiniela.filter(p => p.estado === 'post').map(p => `${p.quinielaId}:${p.quinielaFinal}`).join(',');
+  useEffect(() => {
+    if (!userId || !idsNflKey) return;
+    let vivo = true;
+    const ids = idsNflKey.split(',');
+    // Al terminar, se da un instante para que se calculen los puntos.
+    const timer = setTimeout(() => {
+      cargarPredicciones(userId, ids).then(m => {
+        if (vivo) setPredNfl(prev => ({ ...prev, ...Object.fromEntries(ids.map(id => [id, m[id] ?? prev[id] ?? null])) }));
+      });
+    }, finalesNflKey ? 1500 : 0);
+    return () => { vivo = false; clearTimeout(timer); };
+  }, [userId, idsNflKey, finalesNflKey, cargarPredicciones]);
+
+  // Auto-scroll al primer partido sin terminar (de cualquier deporte). Los refrescos de la NFL
+  // no lo repiten: solo su primera carga, el filtro o cambios en el fútbol.
+  const nflListo = nfl !== null;
+  useEffect(() => {
+    if (loading) return;
+    const futbol = filtro === 'nfl' ? [] : partidos
+      .filter(p => p.estado === 'pendiente' || p.estado === 'en_curso')
+      .map(p => ({ el: `partido-${p.id}`, t: new Date(p.fecha_hora).getTime() }));
+    const americano = filtro === 'futbol' ? [] : (nfl ?? [])
+      .filter(p => p.estado !== 'post')
+      .map(p => ({ el: `nfl-${p.id}`, t: new Date(p.fecha).getTime() }));
+    const siguiente = [...futbol, ...americano].sort((a, b) => a.t - b.t)[0];
+    if (!siguiente) return;
+    const timer = setTimeout(() => {
+      document.getElementById(siguiente.el)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [partidos, loading, nflListo, filtro]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Deduplicar por id antes de renderizar
   const partidosUnicos = partidosVivo.filter(
     (p, index, self) => index === self.findIndex(t => t.id === p.id)
   );
 
-  // Agrupar por fecha CDMX: definidos primero, "A definir" al final
-  const definidos = partidosUnicos.filter(p => p.equipo_local && p.equipo_local !== 'A definir');
-  const porDefinir = partidosUnicos.filter(p => !p.equipo_local || p.equipo_local === 'A definir');
+  // Agrupar por fecha CDMX en orden cronológico (fútbol y NFL); "A definir" al final
+  const futbol = filtro === 'nfl' ? [] : partidosUnicos;
+  const americano: NflEnLista[] = filtro === 'futbol' ? [] : (nfl ?? []).map(p => ({ id: `nfl-${p.id}`, fecha_hora: p.fecha, nfl: p }));
+  const definidos = [...futbol.filter(p => p.equipo_local && p.equipo_local !== 'A definir'), ...americano]
+    .sort((a, b) => new Date(a.fecha_hora).getTime() - new Date(b.fecha_hora).getTime());
+  const porDefinir = futbol.filter(p => !p.equipo_local || p.equipo_local === 'A definir');
   const partidosPorFecha = [...definidos, ...porDefinir].reduce((acc, partido) => {
     const key = getFechaCDMX(partido.fecha_hora);
     if (!acc[key]) acc[key] = [];
     acc[key].push(partido);
     return acc;
-  }, {} as Record<string, Partido[]>);
+  }, {} as Record<string, (Partido | NflEnLista)[]>);
 
   if (loading) {
     return (
@@ -211,6 +332,29 @@ export default function CalendarioPage() {
           'Checa el calendario y llena tu quiniela con tiempo.',
         ]} />
 
+        <div role="group" aria-label="Filtrar por deporte" className="flex gap-2 mb-4">
+          {FILTROS.map(f => (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={filtro === f.id}
+              onClick={() => setFiltro(f.id)}
+              className="h-[44px] px-4 rounded-full text-[14px] font-bold"
+              style={{
+                background: filtro === f.id ? 'var(--ink)' : 'var(--sf)',
+                color: filtro === f.id ? 'var(--bg)' : 'var(--ink)',
+                border: `2px solid ${filtro === f.id ? 'var(--ink)' : 'var(--ln)'}`,
+              }}
+            >
+              {f.nombre}
+            </button>
+          ))}
+        </div>
+
+        {errorNfl && nfl === null && filtro !== 'futbol' && (
+          <p className="text-[13px] mb-4" style={{ color: 'var(--mut)' }}>No se pudieron cargar los partidos de la NFL</p>
+        )}
+
         <div className="space-y-6">
           {Object.entries(partidosPorFecha).map(([key, lista]) => (
             <div key={key} className="space-y-4" style={{ animation: 'fadeInUp 0.6s ease-out' }}>
@@ -222,7 +366,15 @@ export default function CalendarioPage() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {lista.map(partido => { const mv = marcadorVisible(partido); return partido.equipo_local === 'A definir' || !partido.equipo_local ? (
+                {lista.map(partido => { if ('nfl' in partido) return (
+                  <NflCalendarioCard
+                    key={partido.id}
+                    partido={partido.nfl}
+                    ahora={ahora}
+                    fresco={ahora - ultimaCargaNfl < 3 * 60_000}
+                    pronostico={userId && partido.nfl.quinielaId ? predNfl[partido.nfl.quinielaId] : undefined}
+                  />
+                ); const mv = marcadorVisible(partido); return partido.equipo_local === 'A definir' || !partido.equipo_local ? (
                   <div key={partido.id} id={`partido-${partido.id}`} className="opacity-40 text-slate-500 text-xs rounded-2xl p-3 border border-white/5 bg-white/[0.02] flex items-center justify-between">
                     <span>Por definir</span>
                     <span>{formatearFechaCDMX(partido.fecha_hora)}</span>
