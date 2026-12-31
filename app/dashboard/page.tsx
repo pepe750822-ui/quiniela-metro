@@ -894,6 +894,43 @@ export default function DashboardPage() {
         'Solo cuentan los boletos pagados. ¡No te quedes en el andén!',
       ]} />
 
+      {/* Acceso directo a pronósticos */}
+      {TEMPORADA_ACTIVA === 'ligamx2026' && pozosListos && jornadasDisponibles.length > 0 && (() => {
+        const j = Math.max(...jornadasDisponibles);
+        if (!pozos.some(p => p.jornada === j && p.estado === 'abierto')) return null;
+        return (
+          <Link
+            href="/predicciones"
+            className="block rounded-2xl px-4 py-3"
+            style={{
+              background: 'var(--br)',
+              border: '1px solid var(--br)',
+              minHeight: 56,
+              animation: 'fadeInUp 0.5s ease-out 0.15s both',
+            }}
+          >
+            <div className="flex items-center gap-3">
+              <span
+                className="flex items-center justify-center rounded-[12px] shrink-0 text-2xl"
+                style={{ width: 44, height: 44, background: 'var(--brS)' }}
+                aria-hidden="true"
+              >
+                ⚽
+              </span>
+              <div className="flex-1 min-w-0">
+                <p className="font-bold text-[16px] leading-tight" style={{ color: 'var(--brI)' }}>
+                  Predicciones
+                </p>
+                <p className="text-[12px] mt-0.5" style={{ color: 'var(--brI)' }}>
+                  Llena tus marcadores · {getNombreJornadaLigaMX(j)} · ${getMontoJornada(j)}
+                </p>
+              </div>
+              <span style={{ color: 'var(--brI)', fontSize: 20 }} aria-hidden="true">›</span>
+            </div>
+          </Link>
+        );
+      })()}
+
       {/* NFL Playoffs — vista previa */}
       <Link
         href="/nfl"
@@ -1081,7 +1118,7 @@ export default function DashboardPage() {
               'Nombre: ' + (userName || '') + '\n' +
               'Quiniela: ' + (participacionPendiente?.quiniela?.nombre || 'Principal') + '\n' +
               'Mi correo de registro: ' + (userEmail || '') + '\n' +
-              'Jornada: ' + (participacionPendiente?.jornada || 1) + '\n\n' +
+              'Jornada: ' + getNumeroJornada(participacionPendiente?.jornada || 1) + '\n\n' +
               'Te adjunto mi comprobante de pago 📎'
             )}`}
             target="_blank"

@@ -44,7 +44,7 @@ export function BoletoFrente({
             {chip}
           </div>
           <div className="flex items-center gap-2 my-1.5 py-1 pl-1" style={{ background: '#EE7A32' }}>
-            <span style={{ fontFamily: 'Georgia, "Times New Roman", serif', fontWeight: 700, fontSize: 50, lineHeight: 0.9, letterSpacing: '-0.01em' }}>
+            <span style={{ fontFamily: 'Georgia, "Times New Roman", serif', fontWeight: 700, whiteSpace: 'nowrap', /* «QM-1-2» no cabe a 50 px en celulares de 360 px */ fontSize: titulo.length > 5 ? 'clamp(34px, calc(33.3vw - 80px), 50px)' : 50, lineHeight: 0.9, letterSpacing: '-0.01em' }}>
               {titulo}
             </span>
             <span className="flex flex-col" style={{ fontFamily: 'Georgia, "Times New Roman", serif', fontWeight: 700, fontSize: 17, lineHeight: 1 }}>
