@@ -80,7 +80,7 @@ export default function PosicionesLmxPage() {
           POSICIONES
         </h1>
         <p style={{ fontFamily: 'var(--font-sans)', color: 'var(--mut)', fontSize: '0.85rem', marginTop: 2 }}>
-          Liga MX · Apertura 2026
+          Liga MX · Clausura 2027
         </p>
       </div>
 

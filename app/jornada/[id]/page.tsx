@@ -8,7 +8,7 @@ import LigaLink from '@/components/LigaLink';
 import { Partido, Prediccion } from '@/types';
 import { marcadorVisible } from '@/lib/envivo';
 import { useMarcadorEnVivo } from '@/lib/useMarcadorEnVivo';
-import { TEMPORADA_ACTIVA, labelJornada, tienePase, getEtiquetaPick } from '@/lib/utils';
+import { TEMPORADA_ACTIVA, labelJornada, tienePase, getNumeroJornada, getEtiquetaPick } from '@/lib/utils';
 import { esDeQuinielaNueva } from '@/lib/archivo';
 
 interface ParticipanteVista {
@@ -153,7 +153,7 @@ export default function JornadaPage() {
       style={{ paddingTop: 'max(20px, calc(env(safe-area-inset-top) + 12px))' }}
     >
       <div style={{ animation: 'fadeInUp 0.4s ease-out' }}>
-        <Encabezado titulo={labelJornada(jornada) === `J${jornada}` ? `Jornada ${jornada}` : labelJornada(jornada)} estacion={jornada} volver="/dashboard" subtitulo="Predicciones de los participantes" />
+        <Encabezado titulo={labelJornada(jornada) === `J${jornada}` ? `Jornada ${jornada}` : labelJornada(jornada)} estacion={getNumeroJornada(jornada)} volver="/dashboard" subtitulo="Predicciones de los participantes" />
         <p className="text-[10px] mt-2 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
           ✅ <strong style={{ color: 'var(--ex)' }}>Válido</strong> = publicado y pago confirmado · ⏳ <strong style={{ color: 'var(--rs)' }}>Pago pendiente</strong> = publicado, esperando confirmación
         </p>

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
 import { Partido, Prediccion, DraftPrediccion, Pozo } from '@/types';
-import { getNombreJornada, getFechaKey, equiposE32, BANDERAS_EQUIPOS, getMontoJornada, TEMPORADA_ACTIVA, getNombreJornadaLigaMX, LOGOS_LIGAMX, JORNADA_CHAMPIONS_LIGUILLA, getEtiquetaLiguilla, tienePase, getFaltaElegir } from '@/lib/utils';
+import { getNombreJornada, getFechaKey, equiposE32, BANDERAS_EQUIPOS, getMontoJornada, TEMPORADA_ACTIVA, getNombreJornadaLigaMX, LOGOS_LIGAMX, JORNADA_CHAMPIONS_LIGUILLA, getEtiquetaLiguilla, tienePase, getFaltaElegir, getEtiquetaGrupoClausura, getNumeroJornada } from '@/lib/utils';
 import { Bandera } from '@/components/Bandera';
 import { esDeQuinielaNueva } from '@/lib/archivo';
 import SinQuiniela from '@/components/SinQuiniela';
@@ -1013,8 +1013,8 @@ export default function PrediccionesPage() {
       <motion.div {...fadeUp(0)}>
         <div className="flex items-start gap-3">
         <span className="flex items-center justify-center shrink-0 rounded-[10px] font-display"
-          style={{ width: 44, height: 44, background: 'var(--br)', color: 'var(--brI)', fontSize: 26, lineHeight: 1 }}>
-          {jornada}
+          style={{ minWidth: 44, padding: '0 6px', height: 44, background: 'var(--br)', color: 'var(--brI)', fontSize: 26, lineHeight: 1 }}>
+          {getNumeroJornada(jornada)}
         </span>
         <div className="min-w-0">
         <h1 className="font-display" style={{ fontSize: 32, lineHeight: 1, color: 'var(--ink)' }}>
@@ -1619,7 +1619,7 @@ export default function PrediccionesPage() {
                       const grupoKey = partido.grupo ?? '';
                       const showHeader = grupoKey !== lastGrupo;
                       if (showHeader) lastGrupo = grupoKey;
-                      const meta = J8_GRUPO_META[grupoKey] ?? { label: grupoKey, color: 'var(--mut)', bg: 'color-mix(in srgb, var(--mut) 8%, transparent)', border: 'color-mix(in srgb, var(--mut) 25%, transparent)' };
+                      const meta = J8_GRUPO_META[grupoKey] ?? { label: getEtiquetaGrupoClausura(grupoKey) ?? grupoKey, color: 'var(--mut)', bg: 'color-mix(in srgb, var(--mut) 8%, transparent)', border: 'color-mix(in srgb, var(--mut) 25%, transparent)' };
                       return (
                         <div key={partido.id}>
                           {showHeader && (

@@ -99,6 +99,10 @@ export const LOGOS_LIGAMX: Record<string, string> = {
   'AEK Atenas':          '/logos/aek.png',
   'Club Brujas':         '/logos/brujas.png',
   'Real Betis':          '/logos/betis.png',
+  'Levante':             '/logos/levante.png',
+  'Osasuna':             '/logos/osasuna.png',
+  'Málaga':              '/logos/malaga.png',
+  'Eintracht Frankfurt': '/logos/frankfurt.png',
   'Viking Stavanger':    '/logos/viking.png',
   'Slovan Bratislava':   '/logos/slovan.png',
   'PSV Eindhoven':       '/logos/psv.svg',
@@ -169,6 +173,20 @@ export const getNombreJornada = (j: number) => {
   return `J${j}`;
 };
 
+// Clausura 2027: en la base sigue la numeración (1-17 son del Apertura, ver lib/archivo.ts).
+// La 18 junta las jornadas 1 y 2 en una sola quiniela con un solo pozo.
+export const JORNADA_CLAUSURA_1_2 = 18;
+
+/** Número que ve el jugador: la 18 de la base es la "1-2" del Clausura. */
+export const getNumeroJornada = (j: number): string =>
+  TEMPORADA_ACTIVA === 'ligamx2026' && j === JORNADA_CLAUSURA_1_2 ? '1-2' : String(j);
+
+/** Encabezado de los grupos del Clausura 2027 (la base guarda LMXC1, LMXC2...). */
+export const getEtiquetaGrupoClausura = (grupo?: string | null): string | null => {
+  const m = /^LMXC(\d+)$/.exec(grupo ?? '');
+  return m ? `Liga MX J${m[1]}` : null;
+};
+
 export const getNombreJornadaLigaMX = (j: number) => {
   if (j === 1) return 'Leagues Cup F1';
   if (j === 2) return 'Leagues Cup F2';
@@ -183,6 +201,7 @@ export const getNombreJornadaLigaMX = (j: number) => {
   if (j === JORNADA_CHAMPIONS_LIGUILLA) return 'Champions + Liguilla';
   if (j === 16) return 'Liguilla + Europa';
   if (j === 17) return 'Final + Champions';
+  if (j === JORNADA_CLAUSURA_1_2) return 'J1 + J2 + Europa';
   return `J${j}`;
 };
 
@@ -222,6 +241,8 @@ export const getMontoJornada = (j: number): number => {
   // J15 incluye Champions + Liguilla: $50 por jugador.
   // J17 (Final + Champions): $100, confirmado por José el 7 dic.
   if (TEMPORADA_ACTIVA === 'ligamx2026' && j === 17) return 100;
+  // J1 + J2 del Clausura: $100 por las dos, confirmado por José el 31 dic.
+  if (TEMPORADA_ACTIVA === 'ligamx2026' && j === JORNADA_CLAUSURA_1_2) return 100;
   if (TEMPORADA_ACTIVA === 'ligamx2026' && j >= 6) return 50;
   if (j === 15) return 0; // J15 ya no cobra
   if (j >= 5) return 100;

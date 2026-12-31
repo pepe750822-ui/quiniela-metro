@@ -7,7 +7,7 @@ import { RankingConJugador, Pozo } from '@/types';
 import RankingTable from '@/components/RankingTable';
 import DesempateTabla from '@/components/DesempateTabla';
 import { JORNADA_DESEMPATE, cargarDesempateJ11, DESEMPATE_POZO_J11, cargarDesempatePozoJ11, DesempateRow } from '@/lib/desempate';
-import { getNombreJornada, getMontoJornada, TEMPORADA_ACTIVA, getNombreJornadaLigaMX, JORNADA_CHAMPIONS_LIGUILLA, JORNADA_TERMINADA_INVISIBLE } from '@/lib/utils';
+import { getNombreJornada, getMontoJornada, TEMPORADA_ACTIVA, getNombreJornadaLigaMX, getNumeroJornada, JORNADA_CHAMPIONS_LIGUILLA, JORNADA_CLAUSURA_1_2, JORNADA_TERMINADA_INVISIBLE } from '@/lib/utils';
 import { jornadasArchivadas, LEAGUES_CUP_ARCHIVADA } from '@/lib/archivo';
 import SinQuiniela from '@/components/SinQuiniela';
 import { cargarJornadaActual } from '@/lib/jornadaActual';
@@ -95,10 +95,11 @@ function PozoCard({ pozo, id }: { pozo: Pozo; id?: string }) {
       {abierto ? (
         <BoletoFrente
           folio={String(pozo.total_mxn).padStart(6, "0")}
-          clave={`RC-J${pozo.jornada}`}
-          titulo={`QM-${pozo.jornada}`}
+          clave={`RC-J${getNumeroJornada(pozo.jornada)}`}
+          titulo={`QM-${getNumeroJornada(pozo.jornada)}`}
           sup="POZO"
-          inf="2026"
+          inf={pozo.jornada >= JORNADA_CLAUSURA_1_2 ? '2027' : '2026'}
+          entrada={getMontoJornada(pozo.jornada)}
           valor={`$${pozo.total_mxn}`}
           pie={quinielas}
           chip={chip}
@@ -107,7 +108,7 @@ function PozoCard({ pozo, id }: { pozo: Pozo; id?: string }) {
         />
       ) : (
         <BoletoReverso
-          encabezado={`Pozo · Jornada ${pozo.jornada}`}
+          encabezado={`Pozo · Jornada ${getNumeroJornada(pozo.jornada)}`}
           chip={chip}
           linea1={ganoAlguien ? `Ganador: ${pozo.ganador_nombre} · $${pozo.total_mxn}` : `$${pozo.total_mxn}`}
           linea2={quinielas}
@@ -873,13 +874,13 @@ export default function DashboardPage() {
       <header className="flex items-start gap-3">
         {typeof jornadaSeleccionada === 'number' && (
           <span className="flex items-center justify-center shrink-0 rounded-[10px] font-display"
-            style={{ width: 44, height: 44, background: 'var(--br)', color: 'var(--brI)', fontSize: 26, lineHeight: 1 }}>
-            {jornadaSeleccionada}
+            style={{ minWidth: 44, padding: '0 6px', height: 44, background: 'var(--br)', color: 'var(--brI)', fontSize: 26, lineHeight: 1 }}>
+            {getNumeroJornada(jornadaSeleccionada as number)}
           </span>
         )}
         <div className="min-w-0">
           <h1 className="font-display" style={{ fontSize: 32, lineHeight: 1, color: 'var(--ink)' }}>
-            {typeof jornadaSeleccionada === 'number' ? `Jornada ${jornadaSeleccionada}` : 'Ranking'}
+            {typeof jornadaSeleccionada === 'number' ? `Jornada ${getNumeroJornada(jornadaSeleccionada)}` : 'Ranking'}
           </h1>
           <p className="text-[14px] font-medium mt-0.5" style={{ color: 'var(--mut)' }}>
             Quiniela Metro
@@ -1008,6 +1009,7 @@ export default function DashboardPage() {
                 titulo="NFL"
                 sup="POZO"
                 inf="2027"
+                entrada={NFL_CUOTA}
                 valor={`$${pozoNfl.total_mxn}`}
                 pie={`${pozoNfl.participantes} pagado${pozoNfl.participantes !== 1 ? 's' : ''} · Entrada $${NFL_CUOTA}`}
                 chip={
@@ -1036,7 +1038,7 @@ export default function DashboardPage() {
             </span>
             <div className="flex-1 min-w-0">
               <h3 className="font-bold text-[17px] leading-tight" style={{ color: 'var(--ink)' }}>
-                Te falta pagar la J{participacionPendiente.jornada}
+                Te falta pagar la J{getNumeroJornada(participacionPendiente.jornada)}
                 {participacionPendiente.jornada === JORNADA_CHAMPIONS_LIGUILLA && (
                   <span className="font-semibold" style={{ color: 'var(--br)' }}> · Champions + Liguilla</span>
                 )}

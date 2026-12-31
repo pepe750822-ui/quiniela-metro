@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { Bandera } from '@/components/Bandera';
-import { getNombreJornada, getNombreJornadaLigaMX, labelJornada, BANDERAS_EQUIPOS, LOGOS_LIGAMX, TEMPORADA_ACTIVA, getBonoPase, getEtiquetaLiguilla, tienePase } from '@/lib/utils';
+import { getNombreJornada, getNombreJornadaLigaMX, labelJornada, BANDERAS_EQUIPOS, LOGOS_LIGAMX, TEMPORADA_ACTIVA, getBonoPase, getEtiquetaLiguilla, tienePase, getEtiquetaGrupoClausura, getNumeroJornada } from '@/lib/utils';
 import ReglasFaseFinal from '@/components/ReglasFaseFinal';
 import DesempateTabla from '@/components/DesempateTabla';
 import { esDeQuinielaNueva } from '@/lib/archivo';
@@ -459,7 +459,7 @@ export default function TablaPage() {
 
     const metadataRow = [
       `"Quiniela Metro"`,
-      `"Jornada ${jornada}"`,
+      `"Jornada ${getNumeroJornada(jornada)}"`,
       `"Generado: ${ahora}"`,
       `"RESPALDO COMPLETO"`,
     ].join(',');
@@ -683,7 +683,7 @@ export default function TablaPage() {
   if (esJ8Multi) {
     for (const p of j8Sorted) {
       const last = j8Runs[j8Runs.length - 1];
-      const meta = J8_GRUPO_META[p.grupo] ?? { label: p.grupo, color: 'var(--mut)', bg: 'color-mix(in srgb, var(--mut) 6%, transparent)', border: 'color-mix(in srgb, var(--mut) 30%, transparent)' };
+      const meta = J8_GRUPO_META[p.grupo] ?? { label: getEtiquetaGrupoClausura(p.grupo) ?? p.grupo, color: 'var(--mut)', bg: 'color-mix(in srgb, var(--mut) 6%, transparent)', border: 'color-mix(in srgb, var(--mut) 30%, transparent)' };
       if (last && last.key === p.grupo) { last.count++; }
       else j8Runs.push({ key: p.grupo, count: 1, meta });
     }
@@ -700,7 +700,7 @@ export default function TablaPage() {
     const runs: { key: string; count: number; meta: typeof J8_GRUPO_META[string] }[] = [];
     for (const p of arr) {
       const last = runs[runs.length - 1];
-      const meta = J8_GRUPO_META[p.grupo] ?? { label: p.grupo, color: 'var(--mut)', bg: 'color-mix(in srgb, var(--mut) 6%, transparent)', border: 'color-mix(in srgb, var(--mut) 30%, transparent)' };
+      const meta = J8_GRUPO_META[p.grupo] ?? { label: getEtiquetaGrupoClausura(p.grupo) ?? p.grupo, color: 'var(--mut)', bg: 'color-mix(in srgb, var(--mut) 6%, transparent)', border: 'color-mix(in srgb, var(--mut) 30%, transparent)' };
       if (last && last.key === p.grupo) { last.count++; }
       else runs.push({ key: p.grupo, count: 1, meta });
     }
@@ -790,12 +790,12 @@ export default function TablaPage() {
       <div className="px-4 pb-4" style={{ paddingTop: 'max(20px, calc(env(safe-area-inset-top) + 12px))' }}>
         <div className="flex items-center gap-3">
           <span className="flex items-center justify-center shrink-0 rounded-[10px] font-display"
-            style={{ width: 44, height: 44, background: 'var(--br)', color: 'var(--brI)', fontSize: 26, lineHeight: 1 }}>
-            {jornada}
+            style={{ minWidth: 44, padding: '0 6px', height: 44, background: 'var(--br)', color: 'var(--brI)', fontSize: 26, lineHeight: 1 }}>
+            {getNumeroJornada(jornada)}
           </span>
           <div className="min-w-0">
             <h1 className="font-display" style={{ fontSize: 32, lineHeight: 1, color: 'var(--ink)' }}>
-              Tabla J{jornada}
+              Tabla J{getNumeroJornada(jornada)}
             </h1>
             <p className="text-[14px] font-medium mt-0.5 truncate" style={{ color: 'var(--mut)' }}>
               {TEMPORADA_ACTIVA === 'ligamx2026' ? 'Pronósticos de todos' : 'Tabla de puntos'}
@@ -1111,7 +1111,7 @@ export default function TablaPage() {
                           ))}
                           <th className="px-2 py-2 text-center min-w-[70px]"
                             style={{ background: 'var(--bg-base)', borderLeft: '2px solid color-mix(in srgb, var(--ex) 50%, transparent)', borderBottom: '1px solid var(--border-color)', fontFamily: 'var(--font-display)', fontSize: '0.75rem', color: 'var(--ex)' }}>
-                            PTS J{jornada}
+                            PTS J{getNumeroJornada(jornada)}
                           </th>
                           {j8PendForJ8.map((partido: any) => (
                             <th key={partido.id} id={`col-${partido.id}`} data-estado="pendiente"
@@ -1467,7 +1467,7 @@ export default function TablaPage() {
                                 <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', color: 'var(--ex)' }}>
                                   {totalPuntos}
                                 </div>
-                                <div style={{ fontSize: '0.5rem', color: 'var(--mut)', lineHeight: 1 }}>J{jornada}</div>
+                                <div style={{ fontSize: '0.5rem', color: 'var(--mut)', lineHeight: 1 }}>J{getNumeroJornada(jornada)}</div>
                               </td>
                               {j8PendForJ8.map((p: any) => renderPendienteCell(p))}
                               <td className="px-3 py-2 text-center text-xl text-orange-600 dark:text-orange-400"
@@ -1625,7 +1625,7 @@ export default function TablaPage() {
         {/* Primera hoja: partidos 1-12 */}
         <div>
           <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '18px', color: '#e65100', marginBottom: '4px' }}>
-            📊 TABLA DE PUNTOS — J{jornada} (Partidos 1–{Math.min(12, partidos.length)})
+            📊 TABLA DE PUNTOS — J{getNumeroJornada(jornada)} (Partidos 1–{Math.min(12, partidos.length)})
           </h1>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '8px' }}>
             <thead>{renderHeadersPrint(partidosMitad1)}</thead>
@@ -1637,7 +1637,7 @@ export default function TablaPage() {
         {partidosMitad2.length > 0 && (
           <div style={{ pageBreakBefore: 'always' }}>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '18px', color: '#e65100', marginBottom: '4px' }}>
-              📊 TABLA DE PUNTOS — J{jornada} (Partidos 13–{partidos.length})
+              📊 TABLA DE PUNTOS — J{getNumeroJornada(jornada)} (Partidos 13–{partidos.length})
             </h1>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '8px' }}>
               <thead>{renderHeadersPrint(partidosMitad2)}</thead>

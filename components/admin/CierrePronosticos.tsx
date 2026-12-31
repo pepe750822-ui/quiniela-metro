@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase';
-import { TEMPORADA_ACTIVA } from '@/lib/utils';
+import { TEMPORADA_ACTIVA, getNumeroJornada } from '@/lib/utils';
 import { esDeQuinielaNueva } from '@/lib/archivo';
 import { Partido } from '@/types';
 import { ModoCierre, TABLA_CIERRE, cargarModosCierre, partidoBloqueado } from '@/lib/cierre';
@@ -101,7 +101,7 @@ export default function CierrePronosticos() {
               {jornadas.length === 0 && <option value="">Sin quiniela abierta</option>}
               {jornadas.map(j => (
                 <option key={j} value={j}>
-                  Jornada {j}{modos[j] && modos[j] !== 'auto' ? ` · ${modos[j]}` : ''}
+                  Jornada {getNumeroJornada(j)}{modos[j] && modos[j] !== 'auto' ? ` · ${modos[j]}` : ''}
                 </option>
               ))}
             </select>
