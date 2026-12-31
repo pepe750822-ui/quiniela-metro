@@ -19,7 +19,7 @@ export default function Encabezado({
       )}
       {estacion != null && estacion !== '' && (
         <span className="flex items-center justify-center shrink-0 rounded-[10px] font-display"
-          style={{ width: 44, height: 44, background: 'var(--br)', color: 'var(--brI)', fontSize: 26, lineHeight: 1 }}>
+          style={{ minWidth: 44, padding: '0 6px', height: 44, background: 'var(--br)', color: 'var(--brI)', fontSize: 26, lineHeight: 1 }}>
           {estacion}
         </span>
       )}

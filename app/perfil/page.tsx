@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { getMontoJornada, TEMPORADA_ACTIVA } from '@/lib/utils';
+import { getMontoJornada, getNumeroJornada, TEMPORADA_ACTIVA } from '@/lib/utils';
 import { jornadasArchivadas } from '@/lib/archivo';
 import Encabezado from '@/components/ui/Encabezado';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -202,8 +202,8 @@ export default function PerfilPage() {
               <li key={part.id} className="flex items-center gap-3 py-3"
                 style={{ borderTop: i ? '1px solid var(--ln)' : 'none' }}>
                 <span className="flex items-center justify-center rounded-[8px] font-display shrink-0"
-                  style={{ width: 40, height: 32, background: 'var(--sf2)', color: 'var(--ink)', fontSize: 16 }}>
-                  J{part.jornada}
+                  style={{ minWidth: 40, padding: '0 4px', height: 32, background: 'var(--sf2)', color: 'var(--ink)', fontSize: 16 }}>
+                  J{getNumeroJornada(part.jornada)}
                 </span>
                 <div className="flex-1 min-w-0">
                   <p className="font-bold text-[15px]" style={{ color: 'var(--ink)' }}>

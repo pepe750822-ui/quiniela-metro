@@ -9,7 +9,7 @@ import LigaLink from '@/components/LigaLink';
 import NflCalendarioCard from '@/components/NflCalendarioCard';
 import { fusionarNfl, novedadesNfl, type NflCalendarioRespuesta, type PartidoCalendarioNfl } from '@/lib/nflCalendario';
 import { esVigente } from '@/lib/archivo';
-import { formatearFechaCDMX, formatearDiaCDMX, formatearHoraCDMX, getFechaCDMX, TEMPORADA_ACTIVA } from '@/lib/utils';
+import { formatearFechaCDMX, formatearDiaCDMX, formatearHoraCDMX, getFechaCDMX, TEMPORADA_ACTIVA, getEtiquetaGrupoClausura } from '@/lib/utils';
 import { ChipPuntos } from '@/components/ui/Puntos';
 import { partidoBloqueado } from '@/lib/cierre';
 import { BANDERAS_EQUIPOS } from '@/lib/utils';
@@ -401,7 +401,9 @@ export default function CalendarioPage() {
                     <div className="text-right text-xs text-gray-400 mb-2 font-semibold tracking-wider">
                       {partido.grupo === 'LIGUILLA'
                         ? `LIGUILLA · ${partido.es_vuelta ? 'VUELTA' : 'IDA'}`
-                        : partido.grupo ? `GRUPO ${partido.grupo}` : `JORNADA ${partido.jornada}`}
+                        : getEtiquetaGrupoClausura(partido.grupo)?.toUpperCase()
+                          ?? (partido.grupo === 'EUROPA' ? 'EUROPA'
+                            : partido.grupo ? `GRUPO ${partido.grupo}` : `JORNADA ${partido.jornada}`)}
                     </div>
 
                     <div className="flex items-center justify-between mt-2">

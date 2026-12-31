@@ -21,7 +21,7 @@ const icono = (d: React.ReactNode) => (
 );
 
 const features = [
-  { titulo: 'Pozo real', desc: 'NFL Playoffs: $100 por jugador. Liga MX: $50 por jornada. Quien haga más puntos se lo lleva.', bg: 'var(--br)',
+  { titulo: 'Pozo real', desc: 'NFL Playoffs: $100 por jugador. Liga MX J1 + J2: $100 por las dos. Quien haga más puntos se lo lleva.', bg: 'var(--br)',
     icon: icono(<><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1a2 2 0 0 0 0 4v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1a2 2 0 0 0 0-4Z" /><path d="M9 9h6M9 13h6" /></>) },
   { titulo: 'Ranking en tiempo real', desc: 'Los puntos cambian en cuanto termina cada partido.', bg: '#1F6FB2',
     icon: icono(<><path d="M5 20V12M12 20V5M19 20v-9" /></>) },

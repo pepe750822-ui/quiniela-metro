@@ -18,10 +18,12 @@ const sello = (color: string) =>
 const vertical: React.CSSProperties = { writingMode: 'vertical-rl', transform: 'rotate(180deg)', whiteSpace: 'nowrap' };
 
 export function BoletoFrente({
-  folio, clave, titulo, sup, inf, valor, pie, href, accion, chip,
+  folio, clave, titulo, sup, inf, valor, pie, href, accion, chip, entrada = 50,
 }: {
   folio: string; clave: string; titulo: string; sup: string; inf: string;
   valor: string; pie?: ReactNode; href?: string; accion?: string; chip?: ReactNode;
+  /** Costo de entrada impreso en el talón. */
+  entrada?: number;
 }) {
   return (
     <div className="overflow-hidden" style={{ background: '#EE7A32', color: TINTA, borderRadius: 10, boxShadow: '0 1px 0 rgba(0,0,0,.08), 0 6px 18px -8px rgba(120,50,10,.45)' }}>
@@ -29,7 +31,7 @@ export function BoletoFrente({
         {/* talón izquierdo */}
         <div className="flex items-center gap-1.5 px-1.5 py-3" style={{ borderLeft: '7px solid #F7EFE2', borderRight: `1px solid ${TINTA}33` }}>
           <span className="font-black tracking-wide" style={{ ...vertical, fontSize: 15 }}>UNA QUINIELA</span>
-          <span className="font-bold" style={{ ...vertical, fontSize: 9, opacity: 0.85 }}>VALOR $50.00 PESOS · CDMX</span>
+          <span className="font-bold" style={{ ...vertical, fontSize: 9, opacity: 0.85 }}>VALOR ${entrada.toFixed(2)} PESOS · CDMX</span>
         </div>
         <div className="px-1 py-3 flex items-center">
           <span className="font-bold tracking-wider" style={{ ...vertical, fontSize: 12 }}>{clave}</span>

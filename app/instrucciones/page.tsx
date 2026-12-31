@@ -30,7 +30,7 @@ export default function InstruccionesPage() {
       numero: 5,
       emoji: '💳',
       titulo: 'REALIZA TU PAGO',
-      descripcion: 'Transfiere $50 MXN por cada quiniela por jornada.\n\nBanco: Santander\nNombre: JOSE LUIS GONZALEZ PEREZ\nCLABE: 014180565546539842\n\nEnvía tu comprobante por WhatsApp al 55 2326 9241 junto con tu correo de Google y el nombre de tu quiniela.',
+      descripcion: 'Transfiere la entrada de cada quiniela. La de las jornadas 1 y 2 cuesta $100 MXN por las dos.\n\nBanco: Santander\nNombre: JOSE LUIS GONZALEZ PEREZ\nCLABE: 014180565546539842\n\nEnvía tu comprobante por WhatsApp al 55 2326 9241 junto con tu correo de Google y el nombre de tu quiniela.',
     },
     {
       numero: 6,
@@ -48,7 +48,7 @@ export default function InstruccionesPage() {
       numero: 8,
       emoji: '✏️',
       titulo: 'PUEDES EDITAR',
-      descripcion: 'Puedes cambiar tus predicciones hasta 24 horas antes del primer partido de cada jornada.\n\n⏰ Jornada 1 cierra: miércoles 10 de junio a las 11:59 p.m. CDMX',
+      descripcion: 'Puedes cambiar cada pronóstico hasta la hora en que empieza ese partido.',
     },
   ];
 
