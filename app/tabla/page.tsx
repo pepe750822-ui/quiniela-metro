@@ -795,7 +795,7 @@ export default function TablaPage() {
           </span>
           <div className="min-w-0">
             <h1 className="font-display" style={{ fontSize: 32, lineHeight: 1, color: 'var(--ink)' }}>
-              Tabla J{getNumeroJornada(jornada)}
+              {getNumeroJornada(jornada).length > 2 ? 'Tabla' : `Tabla J${getNumeroJornada(jornada)}`}
             </h1>
             <p className="text-[14px] font-medium mt-0.5 truncate" style={{ color: 'var(--mut)' }}>
               {TEMPORADA_ACTIVA === 'ligamx2026' ? 'Pronósticos de todos' : 'Tabla de puntos'}
