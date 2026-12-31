@@ -1,7 +1,27 @@
 -- Quiniela de las jornadas 1 y 2 del Clausura 2027 + Europa (jornada 18 en la base).
 -- Una sola entrada de $100 y un solo pozo. Correr SOLO con el «súbelo» de José: se ve en vivo.
+-- Una segunda corrida se detiene con error sin cambiar nada; no hay borrados.
+-- Respaldo de la tabla del Apertura (31 dic): respaldos/ligamx_posiciones_apertura_31dic.csv, en los archivos del proyecto.
 -- Horas en UTC (CDMX = UTC-6). Fuentes: ESPN + Excélsior/De10, Infobae, DAZN, Lega Serie A, DFB, 101greatgoals.
 begin;
+
+-- Guarda: si ya se corrió (o la base no está como se espera), se detiene todo.
+do $$
+begin
+  if exists (select 1 from quiniela_partidos where temporada = 'ligamx2026' and jornada = 18) then
+    raise exception 'Ya hay partidos en la jornada 18: no se cambió nada.';
+  end if;
+  if exists (select 1 from quiniela_pozo where temporada = 'ligamx2026' and jornada = 18) then
+    raise exception 'Ya existe el pozo de la jornada 18: no se cambió nada.';
+  end if;
+  if exists (select 1 from ligamx_posiciones where temporada = 'ligamx2026-apertura') then
+    raise exception 'La tabla del Apertura ya está respaldada: no se cambió nada.';
+  end if;
+  if (select count(*) from ligamx_posiciones where temporada = 'ligamx2026') <> 18 then
+    raise exception 'La tabla de posiciones no tiene 18 equipos: no se cambió nada.';
+  end if;
+end
+$$;
 
 insert into quiniela_partidos
   (temporada, jornada, grupo, liga, equipo_local, equipo_visitante, fecha_hora, estado, es_vuelta)
@@ -57,5 +77,30 @@ select 'ligamx2026', a.equipo, 0, 0, 0, 0, 0, 0, 0, 0
 from ligamx_posiciones a
 where a.temporada = 'ligamx2026-apertura'
 on conflict (temporada, equipo) do nothing;
+
+-- Verificación final: si algo no cuadra, se deshace todo.
+do $$
+begin
+  if (select count(*) <> 26
+          or count(*) filter (where grupo = 'LMXC1') <> 9
+          or count(*) filter (where grupo = 'LMXC2') <> 9
+          or count(*) filter (where grupo = 'EUROPA') <> 8
+      from quiniela_partidos where temporada = 'ligamx2026' and jornada = 18) then
+    raise exception 'Los partidos no quedaron 26 (9, 9 y 8): no se cambió nada.';
+  end if;
+  if (select count(*) <> 1 or count(*) filter (where estado = 'abierto') <> 1
+      from quiniela_pozo where temporada = 'ligamx2026' and jornada = 18) then
+    raise exception 'No quedó un solo pozo abierto: no se cambió nada.';
+  end if;
+  if (select count(*) from ligamx_posiciones where temporada = 'ligamx2026-apertura') <> 18 then
+    raise exception 'El respaldo del Apertura no tiene 18 filas: no se cambió nada.';
+  end if;
+  if (select count(*) <> 18
+          or count(*) filter (where pj = 0 and pts = 0) <> 18
+      from ligamx_posiciones where temporada = 'ligamx2026') then
+    raise exception 'La tabla nueva no quedó con 18 equipos en cero: no se cambió nada.';
+  end if;
+end
+$$;
 
 commit;
