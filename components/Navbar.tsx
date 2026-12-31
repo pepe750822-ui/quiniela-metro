@@ -10,7 +10,7 @@ import BalonIcono from '@/components/ui/BalonIcono';
 const T = '#15120F';
 
 /* Iconos de la barra: mosaico de color con dibujo a todo color, del mismo estilo que el de Estadísticas. Dibujos originales. */
-const pictos: Record<string, { color: string; borde?: string; lleno?: boolean; d: React.ReactNode }> = {
+const pictos: Record<string, { color: string; lleno?: boolean; d: React.ReactNode }> = {
   // Tres barras que suben, cada una con su balón. `lleno`: el dibujo ocupa casi todo el mosaico.
   estadisticas: { color: '#123A5E', lleno: true, d: (<>
     <rect x="1.5" y="17" width="6" height="6" rx="1" fill="#3ED68B" />
@@ -27,7 +27,18 @@ const pictos: Record<string, { color: string; borde?: string; lleno?: boolean; d
     <path d="M12 1.6 1.7 10.4a1.1 1.1 0 0 0 .7 1.9h19.2a1.1 1.1 0 0 0 .7-1.9Z" fill="#F6C24C" />
     <BalonIcono tipo="futbol" x={7.5} y={12.6} size={9} />
   </>) },
-  quiniela: { color: 'linear-gradient(#F7F1E6 0 41%, #5B3A1C 41% 63%, #F7F1E6 63%)', borde: '#CDBB9E', d: (<g fill="#3A2A1E"><rect x="5" y="3.6" width="14" height="1.6" rx=".8" /><rect x="7" y="6.4" width="10" height="1.3" rx=".65" opacity=".7" /><rect x="5.5" y="17.2" width="3.2" height="3" rx=".7" opacity=".75" /><rect x="10.4" y="17.2" width="3.2" height="3" rx=".7" opacity=".75" /><rect x="15.3" y="17.2" width="3.2" height="3" rx=".7" opacity=".75" /></g>) },
+  // Boleto de pronósticos: balón, renglones de marcador y lápiz.
+  quiniela: { color: '#C2410C', lleno: true, d: (<>
+    <rect x="2.5" y="1.5" width="17" height="21" rx="2.2" fill="#FFFDF9" />
+    <BalonIcono tipo="futbol" x={6} y={3} size={10} />
+    <path d="M5 15.2h5M12 15.2h4.5M5 18.2h5M12 18.2h2M5 21h5" stroke="#C2410C" strokeWidth="1.5" strokeLinecap="round" />
+    <g transform="translate(17 16.8) rotate(45)" stroke={T} strokeWidth=".7" strokeLinejoin="round">
+      <path d="M-2.1-7.6h4.2v2.2h-4.2Z" fill="#E2557A" />
+      <path d="M-2.1-5.4h4.2v8h-4.2Z" fill="#F6C24C" />
+      <path d="M-2.1 2.6h4.2L0 6.8Z" fill="#F2BC8D" />
+      <path d="M-.9 5h1.8L0 6.8Z" fill={T} />
+    </g>
+  </>) },
   // Clasificación: oro, plata y bronce con su barra de puntos.
   tabla: { color: '#0E5A3C', lleno: true, d: (<>
     <rect x="1.5" y="2" width="21" height="20" rx="2.5" fill="#FFFDF9" />
@@ -71,13 +82,14 @@ export default function Navbar() {
 
   const links = [
     { href: loggedIn ? '/dashboard' : '/', label: 'Inicio', icon: 'ranking', match: ['/', '/dashboard'] },
+    { href: '/predicciones', label: 'Predicciones', icon: 'quiniela', match: ['/predicciones'] },
     { href: '/nfl', label: 'NFL', icon: 'nfl', match: ['/nfl', '/admin/nfl'] },
     // En temporada de Liga MX su tabla va dentro de Estadísticas; /posiciones sigue abriendo por dirección.
     ...(TEMPORADA_ACTIVA === 'ligamx2026' ? [] : [{ href: '/grupos', label: 'Grupos', icon: 'grupos', match: ['/grupos', '/bracket'] }]),
     { href: '/estadisticas', label: 'Estadísticas', icon: 'estadisticas', match: ['/estadisticas', '/posiciones', '/posiciones-lmx'] },
     { href: '/tabla', label: 'Tabla', icon: 'tabla', match: ['/tabla'] },
     { href: '/calendario', label: 'Calendario', icon: 'calendario', match: ['/calendario'] },
-    { href: '/perfil', label: 'Perfil', icon: 'perfil', match: ['/perfil', '/login', '/reset-password', '/admin', '/instrucciones', '/predicciones'] },
+    { href: '/perfil', label: 'Perfil', icon: 'perfil', match: ['/perfil', '/login', '/reset-password', '/admin', '/instrucciones'] },
   ];
 
   return (
@@ -97,7 +109,7 @@ export default function Navbar() {
                 className="flex items-center justify-center rounded-[9px] transition-transform duration-200"
                 style={{
                   width: 32, height: 32, background: icon === 'nfl' ? 'transparent' : pictos[icon].color, color: '#fff',
-                  boxShadow: active ? '0 0 0 2px var(--sf), 0 0 0 4px var(--ink)' : pictos[icon].borde ? `inset 0 0 0 1px ${pictos[icon].borde}` : 'none',
+                  boxShadow: active ? '0 0 0 2px var(--sf), 0 0 0 4px var(--ink)' : 'none',
                   transform: active ? 'scale(1.06)' : 'none',
                 }}
               >
@@ -110,9 +122,9 @@ export default function Navbar() {
                   </svg>
                 )}
               </span>
-              {/* Condensada y sin mayúsculas: con 6 o 7 pestañas, «Estadísticas» cabe en 360 px. */}
+              {/* Condensada y sin mayúsculas: con 7 pestañas, «Predicciones» y «Estadísticas» caben en 360 px. */}
               <span className="font-display leading-none whitespace-nowrap"
-                style={{ fontSize: 'clamp(10px, 3.25vw, 12.5px)', textTransform: 'none', letterSpacing: '-0.01em', color: active ? 'var(--ink)' : 'var(--mut)', fontWeight: active ? 700 : 600 }}>
+                style={{ fontSize: 'clamp(9.5px, 2.95vw, 12.5px)', textTransform: 'none', letterSpacing: '-0.01em', color: active ? 'var(--ink)' : 'var(--mut)', fontWeight: active ? 700 : 600 }}>
                 {label}
               </span>
             </Link>
