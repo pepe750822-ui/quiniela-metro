@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { obtenerUsuario } from '@/lib/sesion';
 import { TEMPORADA_ACTIVA } from '@/lib/utils';
 import BalonIcono from '@/components/ui/BalonIcono';
 
@@ -77,7 +78,7 @@ export default function Navbar() {
   const [loggedIn, setLoggedIn] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setLoggedIn(!!data.user));
+    obtenerUsuario().then(({ data }) => setLoggedIn(!!data.user));
   }, [pathname]);
 
   const links = [

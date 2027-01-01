@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { obtenerUsuario } from '@/lib/sesion';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { getMontoJornada, getNumeroJornada, TEMPORADA_ACTIVA } from '@/lib/utils';
@@ -25,7 +26,7 @@ export default function PerfilPage() {
   const [esAdmin, setEsAdmin] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getUser().then(async ({ data }) => {
+    obtenerUsuario().then(async ({ data }) => {
       if (!data.user) { router.push('/login'); return; }
       setUserId(data.user.id);
       const { data: jugador } = await supabase
@@ -256,7 +257,8 @@ export default function PerfilPage() {
               '¿Cerrar sesión?\n\nSolo hazlo si quieres cambiar de cuenta. La app seguirá funcionando normalmente cuando vuelvas a entrar.'
             );
             if (confirmado) {
-              await supabase.auth.signOut();
+              // Solo este aparato: las sesiones de los demás siguen abiertas.
+              await supabase.auth.signOut({ scope: 'local' });
               window.location.href = '/';
             }
           }}

@@ -9,6 +9,7 @@ import NflAutoAdmin from '@/components/NflAutoAdmin';
 import NflSiembraAdmin from '@/components/NflSiembraAdmin';
 import { nombrePartidoNfl } from '@/lib/nflStandings';
 import { supabase } from '@/lib/supabase';
+import { obtenerUsuario } from '@/lib/sesion';
 import {
   NFL_CUOTA,
   NFL_EQUIPOS,
@@ -345,7 +346,7 @@ export default function AdminNflPage() {
 
   useEffect(() => {
     const verificar = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await obtenerUsuario();
       if (!user) {
         router.push('/login');
         return;

@@ -4,6 +4,7 @@ import { CeldaPred } from '@/components/ui/Puntos';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
+import { obtenerUsuario } from '@/lib/sesion';
 import { toast } from 'sonner';
 import { Bandera } from '@/components/Bandera';
 import { getNombreJornada, getNombreJornadaLigaMX, labelJornada, BANDERAS_EQUIPOS, LOGOS_LIGAMX, TEMPORADA_ACTIVA, getBonoPase, getEtiquetaLiguilla, tienePase, getEtiquetaGrupoClausura, getNumeroJornada } from '@/lib/utils';
@@ -73,7 +74,7 @@ export default function TablaPage() {
 
   useEffect(() => {
     const verificarAdmin = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await obtenerUsuario();
       if (!user) return;
       setCurrentUserId(user.id);
       const { data } = await supabase

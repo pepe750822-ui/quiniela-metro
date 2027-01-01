@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { obtenerUsuario } from '@/lib/sesion';
 import { Partido, Jugador, Pozo, Participacion } from '@/types';
 import { emailCorto, mostrarNombre, getNombreJornada, getNombreJornadaLigaMX, labelJornada, getMontoJornada, BANDERAS_EQUIPOS, TEMPORADA_ACTIVA, JORNADA_CHAMPIONS_LIGUILLA, getBonoPase, getPreguntaPase, tienePase } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -432,7 +433,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     const verificar = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await obtenerUsuario();
       if (!user) { router.push('/login'); return; }
 
       setAdminId(user.id);

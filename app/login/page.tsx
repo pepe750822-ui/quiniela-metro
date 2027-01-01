@@ -2,10 +2,11 @@
 import Link from 'next/link';
 import { MetrinFigura } from '@/components/ui/Metrin';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
+import { obtenerUsuario } from '@/lib/sesion';
 
 const loginStagger = {
   hidden: {},
@@ -15,6 +16,10 @@ const loginItem = {
   hidden: { opacity: 0, y: 22 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.38, ease: [0.25, 0.46, 0.45, 0.94] as const } },
 };
+
+// Volver siempre al mismo dominio donde se abrió la app: la sesión se guarda por dominio, y si
+// Google regresa a otro, la app instalada nunca se entera de que ya entraste.
+const urlRegreso = () => `${window.location.origin}/auth/callback`;
 
 type Mode = 'login' | 'register';
 
@@ -38,6 +43,11 @@ const INPUT_CLASS =
 
 export default function LoginPage() {
   const router = useRouter();
+
+  // Con sesión guardada no se vuelve a pedir la entrada.
+  useEffect(() => {
+    obtenerUsuario().then(({ data }) => { if (data.user) router.replace('/'); });
+  }, [router]);
 
   // Google OAuth
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -73,7 +83,7 @@ export default function LoginPage() {
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`,
+        redirectTo: urlRegreso(),
         queryParams: { prompt: 'select_account', access_type: 'offline' },
       },
     });
@@ -169,7 +179,7 @@ export default function LoginPage() {
     setMagicLoading(true);
     const { error } = await supabase.auth.signInWithOtp({
       email: magicEmail,
-      options: { emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback` },
+      options: { emailRedirectTo: urlRegreso() },
     });
     if (error) {
       setMagicError('No se pudo enviar el link. Intenta de nuevo.');
