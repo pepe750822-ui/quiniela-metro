@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
+import { obtenerUsuario } from '@/lib/sesion';
 
 import { metrinBalones } from '@/components/assets';
 
@@ -34,7 +35,7 @@ export default function LandingPage() {
   const [user, setUser] = useState<any>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setUser(data.user));
+    obtenerUsuario().then(({ data }) => setUser(data.user));
   }, []);
 
   return (

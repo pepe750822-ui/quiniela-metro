@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { obtenerUsuario } from '@/lib/sesion';
 
 // Si hay sesión en la quiniela, los equipos seguidos se guardan en el
 // user_metadata de Supabase (mismo login, sin cuenta nueva). Si no hay sesión,
@@ -32,7 +33,7 @@ export function useNflFavoritos() {
 
     (async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
+        const { data: { user } } = await obtenerUsuario();
         if (user) {
           const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
           metaRef.current = meta;

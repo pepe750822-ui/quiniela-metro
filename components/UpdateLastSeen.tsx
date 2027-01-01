@@ -2,13 +2,14 @@
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { obtenerUsuario } from '@/lib/sesion';
 
 export default function UpdateLastSeen() {
   const pathname = usePathname();
 
   useEffect(() => {
     const actualizar = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await obtenerUsuario();
       if (!user) return;
 
       const nombrePagina: Record<string, string> = {

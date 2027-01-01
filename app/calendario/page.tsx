@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { obtenerUsuario } from '@/lib/sesion';
 import { toast } from 'sonner';
 import { Bandera } from '@/components/Bandera';
 import LigaLink from '@/components/LigaLink';
@@ -85,7 +86,7 @@ export default function CalendarioPage() {
 
   // Usuario de la sesión (mismo patrón que /predicciones); sin sesión no se muestra nada extra
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
+    obtenerUsuario().then(({ data }) => {
       setUserId(data.user?.id ?? null);
     });
   }, []);

@@ -4,6 +4,7 @@ import Encabezado from '@/components/ui/Encabezado';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { obtenerUsuario } from '@/lib/sesion';
 import LigaLink from '@/components/LigaLink';
 import { Partido, Prediccion } from '@/types';
 import { marcadorVisible } from '@/lib/envivo';
@@ -52,7 +53,7 @@ export default function JornadaPage() {
   const [expandido, setExpandido]         = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
+    obtenerUsuario().then(({ data }) => {
       if (!data.user) { router.push('/login'); return; }
       setUserId(data.user.id);
     });

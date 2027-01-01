@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
+import { obtenerUsuario } from '@/lib/sesion';
 import { RankingConJugador, Pozo } from '@/types';
 import RankingTable from '@/components/RankingTable';
 import DesempateTabla from '@/components/DesempateTabla';
@@ -643,7 +644,7 @@ export default function DashboardPage() {
   }, [jornadaSeleccionada]);
 
   useEffect(() => {
-    supabase.auth.getUser().then(async ({ data }) => {
+    obtenerUsuario().then(async ({ data }) => {
       const uid = data.user?.id;
       setUserId(uid);
       setUserEmail(data.user?.email || '');

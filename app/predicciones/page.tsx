@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
+import { obtenerUsuario } from '@/lib/sesion';
 import { Partido, Prediccion, DraftPrediccion, Pozo } from '@/types';
 import { getNombreJornada, getFechaKey, equiposE32, BANDERAS_EQUIPOS, getMontoJornada, TEMPORADA_ACTIVA, getNombreJornadaLigaMX, LOGOS_LIGAMX, JORNADA_CHAMPIONS_LIGUILLA, getEtiquetaLiguilla, tienePase, getFaltaElegir, getEtiquetaGrupoClausura, getNumeroJornada } from '@/lib/utils';
 import { Bandera } from '@/components/Bandera';
@@ -403,7 +404,7 @@ export default function PrediccionesPage() {
   const [nombreNuevaQuiniela, setNombreNuevaQuiniela]   = useState('');
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
+    obtenerUsuario().then(({ data }) => {
       if (!data.user) { router.push('/login'); return; }
       setUserId(data.user.id);
     });

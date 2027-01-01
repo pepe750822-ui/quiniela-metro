@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { obtenerUsuario } from '@/lib/sesion';
 import {
   NFL_BONO_CAMPEON,
   NFL_CUOTA,
@@ -117,7 +118,7 @@ export default function NflPage() {
   useAncla(useCallback((id: string) => setAbiertas(previas => new Set(previas).add(id)), []));
 
   useEffect(() => {
-    supabase.auth.getUser().then(async ({ data }) => {
+    obtenerUsuario().then(async ({ data }) => {
       setUserId(data.user?.id ?? null);
       if (!data.user) return;
       const { data: jugador } = await supabase.from('quiniela_jugadores').select('rol').eq('id', data.user.id).maybeSingle();
